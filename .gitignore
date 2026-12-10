@@ -1,37 +1,11 @@
-# Dependencies
 node_modules/
-.pnp
-.pnp.js
-
-# Production
+build/
 dist/
-dist-ssr/
-
-# Logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-# Editor & OS files
-.vscode/
-.idea/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+coverage/
 .DS_Store
-Thumbs.db
-
-# Agent & Test artifacts
-.agents/
-.sharrowkin/
-test-results/
-playwright-report/
-/before-home.png
-
-# AI Studio Export Bundles
-argon-bundle/
-argon-bundle.zip
+*.log
+.env*
+!.env.example
+.netlify
+code_artifact_gemini.html
+_archive/

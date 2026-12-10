@@ -7,8 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "tsx --test src/components/DynamicIsland.test.ts",
-    "deploy": "npm run build && gh-pages -d dist --nojekyll --silent"
+    "test": "tsx --test src/__tests__/phone.test.ts"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",
