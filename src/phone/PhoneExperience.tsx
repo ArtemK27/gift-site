@@ -42,7 +42,7 @@ const AppLoadingFallback: React.FC = () => (
 const PhoneOSContent: React.FC<PhoneExperienceProps> = ({
   initialScreen = 'lock',
   onReplayIntro,
-  autoStartMusic = true,
+  autoStartMusic = false,
 }) => {
   const [screen, setScreen] = useState<PhoneScreen>(initialScreen);
   const [activeApp, setActiveApp] = useState<AppId>(null);

@@ -43,7 +43,7 @@ export const StickerDrawer: React.FC<StickerDrawerProps> = ({
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="w-12 h-12 object-contain mx-auto"
+                  className="w-12 h-12 rounded-lg object-cover mx-auto"
                 />
                 <span className="block text-[10px] text-zinc-200 font-medium truncate mt-0.5">
                   {sticker.name}

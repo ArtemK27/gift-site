@@ -255,6 +255,35 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               </div>
             )}
           </div>
+        ) : msg.photoUrl && !msg.isSpoilerPhoto ? (
+          <div className="relative max-w-full p-1.5 rounded-[16px] rounded-bl-[4px] bg-[#1d2633] shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
+            <BubbleTail isMe={false} />
+            {showSenderInside && <div className="px-1.5 pt-0.5 pb-1">{senderHeader}</div>}
+            <div className="relative block w-56 max-w-full aspect-[3/4] rounded-[12px] overflow-hidden bg-zinc-900">
+              <img
+                src={msg.photoUrl}
+                alt={msg.text || 'Фото в чате'}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            {msg.text ? (
+              <div className="relative px-1.5 pt-1.5 pb-0.5 text-[14px] leading-[1.35] text-[#f1f5f9] break-words">
+                <span>{msg.text}</span>
+                <span className="inline-block w-[46px]" aria-hidden="true" />
+                <span className="absolute right-1.5 bottom-0.5 text-[11px] leading-none text-[#7c8fa6] select-none">
+                  {msg.time}
+                </span>
+              </div>
+            ) : (
+              <div className="flex justify-end px-1 pt-1">
+                <span className="text-[11px] leading-none text-[#7c8fa6] select-none">
+                  {msg.time}
+                </span>
+              </div>
+            )}
+          </div>
         ) : msg.isSticker ? (
           <motion.div
             initial={reducedMotion ? false : { scale: 0.85 }}

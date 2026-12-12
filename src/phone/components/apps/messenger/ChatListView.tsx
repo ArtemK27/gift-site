@@ -8,6 +8,7 @@ import { StoriesBar } from './StoriesBar';
 
 interface ChatListViewProps {
   state: MessengerState;
+  committeeUnlocked: boolean;
   query: string;
   reducedMotion: boolean;
   onQueryChange: (q: string) => void;
@@ -17,6 +18,7 @@ interface ChatListViewProps {
 
 export const ChatListView: React.FC<ChatListViewProps> = ({
   state,
+  committeeUnlocked,
   query,
   reducedMotion,
   onQueryChange,
@@ -65,22 +67,30 @@ export const ChatListView: React.FC<ChatListViewProps> = ({
 
       <div className="divide-y divide-white/[0.06]">
         {visibleThreads.map((item, idx) => {
-          const threadMessages = state.messages[item.id] || item.initialMessages;
+          const isPreHackLocked = Boolean(item.requiresCommitteeUnlock && !committeeUnlocked);
+          const threadMessages = isPreHackLocked
+            ? []
+            : state.messages[item.id] || item.initialMessages;
           const last = threadMessages[threadMessages.length - 1];
-          const isUnread = Boolean(state.unreadThreads[item.id]);
-          const showQuestIndicator = item.id === 'committee' && !state.clueRevealed;
+          const threadUnreadCount = isPreHackLocked ? 0 : state.unreadCounts[item.id] || 0;
+          const isUnread = threadUnreadCount > 0;
+          const showQuestIndicator = item.id === 'committee' && !committeeUnlocked;
 
-          const previewPrefix = last?.isMe
+          const previewPrefix = isPreHackLocked
+            ? ''
+            : last?.isMe
             ? 'Вы: '
             : last?.isVoiceNote
             ? '🎤 Голосовое · '
             : last?.isSticker
             ? 'Стикер · '
-            : last?.isSpoilerPhoto
+            : last?.isSpoilerPhoto || last?.photoUrl
             ? 'Фото · '
             : '';
 
-          const previewText = last?.isVoiceNote
+          const previewText = isPreHackLocked
+            ? item.preHackPreview || 'Пока тишина • зайди в общий чат'
+            : last?.isVoiceNote
             ? last.voiceTranscript || last.voiceDuration || 'Голосовое сообщение'
             : last?.text || '';
 
@@ -98,19 +108,25 @@ export const ChatListView: React.FC<ChatListViewProps> = ({
             >
               <span className="relative shrink-0">
                 <span
-                  className={`block p-[2px] rounded-full bg-gradient-to-tr ${item.accent.ring} shadow-md group-hover:scale-105 transition-transform duration-200`}
+                  className={`block p-[2px] rounded-full bg-gradient-to-tr ${
+                    isPreHackLocked ? 'from-zinc-600/70 to-zinc-800/80' : item.accent.ring
+                  } shadow-md group-hover:scale-105 transition-transform duration-200`}
                 >
                   <CharacterAvatar
                     src={item.avatar}
                     initials={item.fallbackInitials}
                     gradient={item.avatarGradient}
                     alt={item.title}
-                    className="w-12 h-12 border border-[#0b0c11]"
+                    className={`w-12 h-12 border border-[#0b0c11] ${
+                      isPreHackLocked ? 'opacity-75' : ''
+                    }`}
                     textClassName="text-sm"
                   />
                 </span>
                 <span
-                  className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[#0b0c11] ${item.accent.dot}`}
+                  className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[#0b0c11] ${
+                    isPreHackLocked ? 'bg-zinc-600' : item.accent.dot
+                  }`}
                 />
               </span>
 
@@ -118,7 +134,11 @@ export const ChatListView: React.FC<ChatListViewProps> = ({
                 <span className="flex items-center justify-between gap-2">
                   <span
                     className={`text-sm truncate group-hover:text-sky-200 transition-colors ${
-                      isUnread ? 'font-bold text-white' : 'font-semibold text-white/90'
+                      isUnread
+                        ? 'font-bold text-white'
+                        : isPreHackLocked
+                        ? 'font-medium text-white/75'
+                        : 'font-semibold text-white/90'
                     }`}
                   >
                     {item.title}
@@ -128,16 +148,20 @@ export const ChatListView: React.FC<ChatListViewProps> = ({
                       isUnread ? 'text-sky-400 font-semibold' : 'text-zinc-500'
                     }`}
                   >
-                    {last?.time || ''}
+                    {isPreHackLocked ? '' : last?.time || ''}
                   </span>
                 </span>
                 <span className="flex items-center justify-between gap-2 mt-1">
                   <span
                     className={`block text-sm truncate ${
-                      isUnread ? 'text-zinc-200 font-medium' : 'text-zinc-400'
+                      isUnread
+                        ? 'text-zinc-200 font-medium'
+                        : isPreHackLocked
+                        ? 'text-zinc-500 italic text-xs'
+                        : 'text-zinc-400'
                     }`}
                   >
-                    {last?.isMe ? (
+                    {!isPreHackLocked && last?.isMe ? (
                       <span className="text-sky-400">Вы: </span>
                     ) : (
                       previewPrefix
@@ -153,9 +177,11 @@ export const ChatListView: React.FC<ChatListViewProps> = ({
                     {isUnread && (
                       <span
                         data-testid={`unread-dot-${item.id}`}
-                        title="Непрочитанные сообщения"
-                        className="w-2.5 h-2.5 rounded-full bg-[#3b82f6] shadow-[0_0_8px_rgba(59,130,246,0.85)] shrink-0"
-                      />
+                        title={`Непрочитанных сообщений: ${threadUnreadCount}`}
+                        className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#3b82f6] text-white text-[11px] font-bold grid place-items-center shadow-[0_0_10px_rgba(59,130,246,0.75)] shrink-0 tabular-nums"
+                      >
+                        {threadUnreadCount}
+                      </span>
                     )}
                     <ChevronRight
                       size={15}

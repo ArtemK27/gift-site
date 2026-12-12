@@ -4,21 +4,19 @@
  * ============================================================================
  *
  * Сюжет: подруга взломала телефон Игоря Синяка — у неё доступ к его галерее
- * (включая компроматное фото с Серёжей) и к доставке Hermès Birkin из Парижа.
+ * (включая компроматное фото с Егором Кридом) и к доставке Hermès Birkin из Парижа.
  *
- * Как быстро править реплики и добавлять новые ветки:
- * 1. Персонажи живут в `CHARACTERS` (имя, аватарка, инициалы, цвета).
- * 2. Сторис живут в `STORIES_DATA` — каждый объект содержит массив `slides`.
- * 3. Чаты живут в `THREADS`. У каждого чата есть:
- *    - `initialMessages`: стартовые сообщения при первом входе;
- *    - `initialStepId`: ID первого шага с кнопками быстрого ответа;
- *    - `steps`: словарь шагов (`choices`, `replies`, `nextStepId`, `unlockAction`, `cta`).
+ * 2-этапная прогрессия:
+ * - Этап 0 (до взлома Игоря в общем чате): активен только «Закрытый VIP 2027 🎄»,
+ *   личные чаты молчат и ведут в общий чат, чтобы не было спойлеров и нестыковок.
+ * - Этап 1 (после победы в общем чате): лички Игоря, Kai Angel и madk1d
+ *   автоматически оживают с реакциями и подарками.
  */
 
 import { AppId, ChatMessage } from '../../../types';
 
-export type CharacterId = 'igor' | 'kai' | 'wanning' | 'madk1d';
-export type ThreadId = 'committee' | 'igor' | 'kai' | 'wanning' | 'madk1d';
+export type CharacterId = 'igor' | 'kai' | 'madk1d';
+export type ThreadId = 'committee' | 'igor' | 'kai' | 'madk1d';
 
 export interface CharacterProfile {
   id: CharacterId;
@@ -93,8 +91,16 @@ export interface ThreadStory {
   fallbackInitials: string;
   avatarGradient: string;
   accent: ThreadAccent;
+  /** When true, DM stays quiet until the player breaks Igor in the group chat */
+  requiresCommitteeUnlock?: boolean;
+  preHackSubtitle?: string;
+  preHackPreview?: string;
   initialMessages: ChatMessage[];
   initialStepId: string | null;
+  /** Messages delivered automatically into this DM right after `committeeUnlocked` */
+  postHackMessages?: ChatMessage[];
+  /** Step activated right after `committeeUnlocked` */
+  postHackStepId?: string | null;
   steps: Record<string, DialogueStep>;
   /** Fallback replies if the user types custom text or sends a sticker */
   freeTextReplies: { senderId: CharacterId; text: string }[];
@@ -102,8 +108,10 @@ export interface ThreadStory {
 
 export interface StorySlide {
   id: string;
-  /** Optional photo under ./assets/...; if omitted, renders a stylized editorial gradient card */
+  /** Optional photo or animated WebP/GIF under ./assets/...; if omitted, renders a stylized editorial gradient card */
   image?: string;
+  /** When true (animated GIF/WebP), skips static Ken Burns zoom so animation plays crisply */
+  isAnimated?: boolean;
   /** CSS gradient background used when `image` is omitted or loading */
   gradient: string;
   badge?: string;
@@ -121,7 +129,7 @@ export interface StoryItem {
 }
 
 // ============================================================================
-// 1. РЕЕСТР ПЕРСОНАЖЕЙ
+// 1. РЕЕСТР ПЕРСОНАЖЕЙ (ТОЛЬКО 3 РЕАЛЬНЫХ ПЕРСОНАЖА)
 // ============================================================================
 
 export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
@@ -144,16 +152,6 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
     fallbackInitials: 'KA',
     accentGradient: 'from-fuchsia-500 via-purple-600 to-zinc-900',
     nameColor: 'text-[#38bdf8]',
-  },
-  wanning: {
-    id: 'wanning',
-    name: 'Чу Ваньнин',
-    shortName: 'Ваньнин',
-    role: 'Пик Сишэн',
-    avatar: './assets/avatar_chu_wanning.webp',
-    fallbackInitials: 'ЧВ',
-    accentGradient: 'from-cyan-400 via-sky-500 to-indigo-600',
-    nameColor: 'text-[#34d399]',
   },
   madk1d: {
     id: 'madk1d',
@@ -208,18 +206,17 @@ export const STORIES_DATA: StoryItem[] = [
         id: 'st-igor-1',
         image: './assets/story_igor.webp',
         gradient: 'linear-gradient(155deg, #3b0716 0%, #7c1d37 48%, #16040a 100%)',
-        badge: 'ПАРИЖ → VIP 👜',
-        caption: 'Девочки, моя лимитка Birkin из Парижа уже у курьера!! Не дышите, я реально щас расплачусь ✨🥂',
-        timeLabel: '18 мин назад',
+        caption:
+          'Девочки, моя лимитка Birkin из Парижа уже у курьера!! Не дышите, я реально щас расплачусь ✨🥂',
+        timeLabel: 'сегодня в 23:40',
         durationMs: 5000,
       },
       {
         id: 'st-igor-2',
+        image: './assets/gallery_igor_snow_glam.webp',
         gradient: 'linear-gradient(155deg, #270712 0%, #5c1026 45%, #b45309 100%)',
-        badge: 'VIP СЕЙФ 🔒',
-        headline: 'НИКОМУ НИ СЛОВА',
-        caption: 'Запер главный подарок в сейф и поставил супер-секретный пароль. Хрен кто подберёт 💅',
-        timeLabel: '6 мин назад',
+        caption: 'Чуть занесло у ёлки, но шампанское не пролила ✨🥂',
+        timeLabel: 'сегодня в 23:48',
         durationMs: 5000,
       },
     ],
@@ -233,45 +230,16 @@ export const STORIES_DATA: StoryItem[] = [
         id: 'st-kai-1',
         image: './assets/story_kai_tree.webp',
         gradient: 'linear-gradient(160deg, #090910 0%, #2e1065 55%, #07070c 100%)',
-        badge: '00:00 • DARK FOREST',
         caption: 'мишура в лесу, снег в лицо, ноль суеты 🦇❄️',
-        timeLabel: '14 мин назад',
+        timeLabel: 'сегодня в 23:42',
         durationMs: 5000,
       },
       {
         id: 'st-kai-2',
+        image: './assets/gallery_group_ny.webp',
         gradient: 'linear-gradient(160deg, #0c0c14 0%, #3b0764 52%, #07070b 100%)',
-        badge: 'VIPERR ❄️',
-        headline: 'HEAVY METAL 2027',
-        caption: 'синяк сорок минут выбирал фильтр на фотку с пакетом. смотреть тяжело',
-        timeLabel: '9 мин назад',
-        durationMs: 5000,
-      },
-    ],
-  },
-  {
-    id: 'story-wanning',
-    characterId: 'wanning',
-    ringGradient: 'from-cyan-300 via-sky-400 to-indigo-500',
-    slides: [
-      {
-        id: 'st-wanning-1',
-        // TODO: replace with high-res story_wanning.webp
-        gradient: 'linear-gradient(160deg, #041524 0%, #0c4a6e 50%, #020b15 100%)',
-        badge: 'ПИК СИШЭН • СНЕГОПАД',
-        headline: 'ЗИМНЯЯ ТИШИНА',
-        caption: 'Хунтуни готовы. Надеюсь, эта новогодняя ночь пройдёт без лишнего шума 🥟❄️',
-        timeLabel: '22 мин назад',
-        durationMs: 5000,
-      },
-      {
-        id: 'st-wanning-2',
-        // TODO: replace with high-res story_wanning.webp
-        gradient: 'linear-gradient(160deg, #061829 0%, #1e3a5f 55%, #030a14 100%)',
-        badge: 'ЗИМНИЙ ВЕЧЕР',
-        headline: 'БЕСПЕЧНОСТЬ',
-        caption: 'Кто-то оставил телефон без присмотра, и теперь в беседе паника. Удивительная беспечность.',
-        timeLabel: '11 мин назад',
+        caption: 'меня заставили сфоткаться у ёлки. спасите 🦇',
+        timeLabel: 'сегодня в 23:46',
         durationMs: 5000,
       },
     ],
@@ -285,26 +253,26 @@ export const STORIES_DATA: StoryItem[] = [
         id: 'st-madk1d-1',
         image: './assets/story_madk1d.webp',
         gradient: 'linear-gradient(150deg, #19040a 0%, #7f1d1d 45%, #3b0764 100%)',
-        badge: 'СНЕГ & КЕПКА ❄️',
-        caption: 'вышел в футболке в сугроб чисто ради новогоднего кадра 💀 колпак санты на месте',
-        timeLabel: '4 мин назад',
+        caption:
+          'вышел в футболке в сугроб чисто ради новогоднего кадра 💀 колпак санты на месте',
+        timeLabel: 'сегодня в 23:50',
         durationMs: 5000,
       },
       {
         id: 'st-madk1d-2',
+        image: './assets/story_madk1d_wings.webp',
+        isAnimated: true,
         gradient: 'linear-gradient(150deg, #090910 0%, #4c0519 48%, #1e1b4b 100%)',
-        badge: 'ЧАТ ГОРИТ 🔥',
-        headline: 'СИНЯК НА ГРАНИ',
-        caption: 'там кто-то взломал айфон игоря ахахах залетай в общий чат пока он не упал в обморок 👀',
-        timeLabel: '2 мин назад',
-        durationMs: 5000,
+        caption: 'с наступающим, залетай в сапёр 💀🔥',
+        timeLabel: 'сегодня в 23:54',
+        durationMs: 6000,
       },
     ],
   },
 ];
 
 // ============================================================================
-// 3. ЧАТЫ И ВЕТВЯЩИЕСЯ ДИАЛОГИ (QUICK REPLIES)
+// 3. ЧАТЫ И ВЕТВЯЩИЕСЯ ДИАЛОГИ (QUICK REPLIES + 2-STAGE GATING)
 // ============================================================================
 
 export const THREADS: ThreadStory[] = [
@@ -314,7 +282,7 @@ export const THREADS: ThreadStory[] = [
   {
     id: 'committee',
     title: 'Закрытый VIP 2027 🎄',
-    subtitle: 'Игорь Синяк, Kai Angel, Чу Ваньнин, madk1d',
+    subtitle: 'Игорь Синяк, Kai Angel, madk1d',
     isGroup: true,
     avatar: './assets/avatar_group_dog.webp',
     fallbackInitials: 'VIP',
@@ -326,20 +294,16 @@ export const THREADS: ThreadStory[] = [
     },
     initialMessages: [
       buildCharacterMessage('c1', 'igor', {
-        text: 'СТОП ВСЕ! 👜 Мои Birkin из Парижа уже в пути! А главный подарок заперт в VIP Сейфе — код не скажу никому!',
+        text: 'СТОП ВСЕ! 👜 Мои Birkin из Парижа уже в пути! Главный подарок заперт в VIP Сейфе — код никому не скажу!',
         time: '23:51',
       }),
       buildCharacterMessage('c2', 'kai', {
         text: 'расслабься всем реально пофиг на твои пакеты',
         time: '23:52',
       }),
-      buildCharacterMessage('c3', 'wanning', {
-        text: 'Объясните, почему я нахожусь в одной беседе с человеком, трясущимся над кожаным мешком, и юношами в тёмных очках.',
+      buildCharacterMessage('c3', 'madk1d', {
+        text: 'стой погоди а кто щас онлайн с телефона синяка сидит 👀',
         time: '23:53',
-      }),
-      buildCharacterMessage('c4', 'madk1d', {
-        text: 'чел в белом не кипишуй там походу кто-то уже в телефоне лазит 👀',
-        time: '23:54',
       }),
     ],
     initialStepId: 'hack_intro',
@@ -349,7 +313,7 @@ export const THREADS: ThreadStory[] = [
         choices: [
           {
             id: 'c-hack-order',
-            label: 'Я взломала ваш телефон. И у меня доступ к твоему заказу, Игорь 😈',
+            label: 'Я взломала твой телефон, Игорь. И у меня доступ к заказу Birkin 😈',
             replies: [
               {
                 senderId: 'igor',
@@ -357,14 +321,14 @@ export const THREADS: ThreadStory[] = [
                 text: 'ЧТО?! КАКОЙ ДОСТУП?! НЕ ТРОГАЙ ДОСТАВКУ!! ТАМ МОЯ BIRKIN ИЗ ПАРИЖА 😱',
               },
               {
-                senderId: 'wanning',
-                delayMs: 1000,
-                text: 'Смелость похвальная. Если подарок предназначен ей — отдай код, Игорь.',
-              },
-              {
                 senderId: 'kai',
                 delayMs: 900,
-                text: 'давай дожимай его он уже на грани',
+                text: 'давай дожимай его он уже сыпется',
+              },
+              {
+                senderId: 'madk1d',
+                delayMs: 800,
+                text: 'ахахах погнали 🍿',
               },
             ],
             nextStepId: 'blackmail_igor',
@@ -376,17 +340,17 @@ export const THREADS: ThreadStory[] = [
               {
                 senderId: 'igor',
                 delayMs: 850,
-                text: 'ЧТО?! КАКОЙ КУРЬЕР?! ОТМЕНИ ДОСТАВКУ!! ТАМ МОЯ BIRKIN ИЗ ПАРИЖА 😱',
-              },
-              {
-                senderId: 'wanning',
-                delayMs: 1000,
-                text: 'Смелость похвальная. Если подарок предназначен ей — отдай код, Игорь.',
+                text: 'ЧТО?! КАКОЙ КУРЬЕР?! НЕ ОТМЕНЯЙ ДОСТАВКУ!! ТАМ МОЯ BIRKIN ИЗ ПАРИЖА 😱',
               },
               {
                 senderId: 'kai',
                 delayMs: 900,
-                text: 'давай дожимай его он уже на грани',
+                text: 'давай дожимай его он уже сыпется',
+              },
+              {
+                senderId: 'madk1d',
+                delayMs: 800,
+                text: 'ахахах погнали 🍿',
               },
             ],
             nextStepId: 'blackmail_igor',
@@ -398,7 +362,7 @@ export const THREADS: ThreadStory[] = [
         choices: [
           {
             id: 'c-blackmail-birkin',
-            label: '10 секунд. Или меняю адрес доставки на шаурмичную',
+            label: '10 секунд. Или меняю адрес доставки Birkin на шаурмичную',
             unlockAction: 'committee',
             replies: [
               {
@@ -408,7 +372,7 @@ export const THREADS: ThreadStory[] = [
                 voiceDuration: '0:07',
                 voiceBars: [25, 55, 88, 65, 95, 78, 100, 62, 92, 48, 84, 70, 96, 40, 65, 30],
                 voiceTranscript:
-                  'ААААА НЕТ! ТОЛЬКО НЕ BIRKIN И НЕ ФОТО С СЕРЁЖЕЙ! У МЕНЯ ПУЛЬС 200 Я ЩАС В ОБМОРОК УПАДУ ПОЖАЛУЙСТА!!',
+                  'ААААА НЕТ ТОЛЬКО НЕ ШАУРМИЧНАЯ!! ТАМ КРОКОДИЛОВАЯ КОЖА ИЗ ПАРИЖА У МЕНЯ ПУЛЬС 200 ПОЖАЛУЙСТА!!',
               },
               {
                 senderId: 'igor',
@@ -428,14 +392,14 @@ export const THREADS: ThreadStory[] = [
               {
                 senderId: 'kai',
                 delayMs: 1050,
-                text: 'остальные 2 цифры (••27) он в панике скинул в сапёр. там всего 4 мины разберёшься за полминуты 🦇',
+                text: 'вторую половину кода синяк в панике уронил в сапёр. там 4 мины — разминируй и забирай сейф',
               },
             ],
             nextStepId: 'done',
           },
           {
             id: 'c-blackmail-photo',
-            label: 'Отдавай код. Или солью фото, где вы с Серёжей спите в обнимку',
+            label: 'Отдавай код. Или солью твоё фото с Егором Кридом из галереи 👀',
             unlockAction: 'committee',
             replies: [
               {
@@ -445,12 +409,12 @@ export const THREADS: ThreadStory[] = [
                 voiceDuration: '0:07',
                 voiceBars: [30, 60, 82, 94, 58, 90, 74, 100, 68, 86, 52, 76, 88, 45, 55, 28],
                 voiceTranscript:
-                  'ААААА НЕТ! ТОЛЬКО НЕ BIRKIN И НЕ ФОТО С СЕРЁЖЕЙ! У МЕНЯ ПУЛЬС 200 Я ЩАС В ОБМОРОК УПАДУ ПОЖАЛУЙСТА!!',
+                  'ААААА НЕТ ТОЛЬКО НЕ ФОТО С ЕГОРОМ!! НЕ СЛИВАЙ ПОЖАЛУЙСТА У МЕНЯ ПУЛЬС 200 Я ЩАС В ОБМОРОК УПАДУ!!',
               },
               {
                 senderId: 'igor',
                 delayMs: 1000,
-                text: 'ВСЕ, Я БОЛЬШЕ НЕ МОГУ! ЗАБЕРИТЕ МОЙ ПАРОЛЬ! ОН ВЕЗДЕ 24•• ! ОТСТАНЬТЕ ОТ МОЕЙ СУМКИ!',
+                text: 'ВСЕ, Я БОЛЬШЕ НЕ МОГУ! ЗАБЕРИТЕ МОЙ ПАРОЛЬ! ОН ВЕЗДЕ 24•• ! ТОЛЬКО НЕ ТРОГАЙ ГАЛЕРЕЮ И МОИ СУМКИ!',
               },
               {
                 senderId: 'kai',
@@ -465,7 +429,7 @@ export const THREADS: ThreadStory[] = [
               {
                 senderId: 'kai',
                 delayMs: 1050,
-                text: 'остальные 2 цифры (••27) он в панике скинул в сапёр. там всего 4 мины разберёшься за полминуты 🦇',
+                text: 'вторую половину кода синяк в панике уронил в сапёр. там 4 мины — разминируй и забирай сейф',
               },
             ],
             nextStepId: 'done',
@@ -477,7 +441,7 @@ export const THREADS: ThreadStory[] = [
         cta: {
           appId: 'minesweeper',
           label: 'Открыть Сапёр →',
-          subtitle: 'Забери последние 2 цифры кода (••27)',
+          subtitle: 'Разминируй 4 мины и забери вторую половину кода',
         },
       },
     },
@@ -494,7 +458,7 @@ export const THREADS: ThreadStory[] = [
   },
 
   // --------------------------------------------------------------------------
-  // ЛИЧНЫЙ ЧАТ 1: ИГОРЬ СИНЯК (ПАНИКА ИЗ-ЗА ФОТО С СЕРЁЖЕЙ + BIRKIN)
+  // ЛИЧНЫЙ ЧАТ 1: ИГОРЬ СИНЯК (ОТКРЫВАЕТСЯ ПОСЛЕ ВЗЛОМА В ОБЩЕМ ЧАТЕ)
   // --------------------------------------------------------------------------
   {
     id: 'igor',
@@ -509,62 +473,51 @@ export const THREADS: ThreadStory[] = [
       badge: 'bg-amber-500/15 text-amber-200 border-amber-400/30',
       dot: 'bg-emerald-400',
     },
-    initialMessages: [
+    requiresCommitteeUnlock: true,
+    preHackSubtitle: 'пока не в курсе про взлом',
+    preHackPreview: 'Пока тишина • зайди в общий чат',
+    initialMessages: [],
+    initialStepId: null,
+    postHackMessages: [
       buildCharacterMessage('ig1', 'igor', {
-        text: 'Ты правда видела фото с Серёжей?.. УДАЛИ. Я заплачу, клянусь',
-        time: '23:46',
+        text: 'Умоляю хватит лазить в моём телефоне 😭',
+        time: '23:57',
       }),
       buildCharacterMessage('ig2', 'igor', {
-        text: 'У меня руки трясутся я даже бокал держать не могу 😭',
-        time: '23:47',
+        text: 'Короче в шкафу посмотри, забирай оттуда всё и пожалуйста просто отстань от меня и моих сумок!!',
+        time: '23:57',
       }),
     ],
-    initialStepId: 'step1',
+    postHackStepId: 'step1',
     steps: {
       step1: {
         id: 'step1',
         choices: [
           {
             id: 'ig-1a',
-            label: 'Смотря сколько предложишь 💅',
+            label: 'О, в шкафу? Пошла проверять 👀',
             replies: [
               {
                 senderId: 'igor',
                 delayMs: 850,
-                text: 'БОЖЕЧКИ ТЫ ХУЖЕ НАЛОГОВОЙ!! Всё, держи откупной, только НИКОМУ НЕ ПОКАЗЫВАЙ ЭТО ФОТО!!',
-              },
-              {
-                senderId: 'igor',
-                delayMs: 1000,
-                isSpoilerPhoto: true,
-                // TODO: replace with './assets/photo_igor_birkin_note.webp' — сумка Birkin со скотчем и бумажкой «С НОВЫМ ГОДОМ, ХАКЕР! УДАЛИ ФОТО»
-                photoUrl: './assets/art_spoiler_sangwoo.webp',
-                text: 'Прилепил бумажку скотчем прямо на Birkin: «С НОВЫМ ГОДОМ, ХАКЕР! УДАЛИ ФОТО» 😭 Надеюсь ты довольна!!',
+                text: 'Клянусь там лежит кое-что мягкое, забирай и забудь пароль от моего айфона 😭👜',
               },
               {
                 senderId: 'igor',
                 delayMs: 900,
-                text: 'Забирай свой подарок из Сейфа и с Новым 2027, королева 👑🥂',
+                text: 'И с Новым 2027, королева… только НЕ ТРОГАЙ МОЮ ДОСТАВКУ ИЗ ПАРИЖА 🥂✨',
               },
             ],
             nextStepId: null,
           },
           {
             id: 'ig-1b',
-            label: 'Ладно, не плачь. Что там под ёлкой кроме сумки?',
+            label: 'Если там что-то норм — подумаю 💅',
             replies: [
               {
                 senderId: 'igor',
                 delayMs: 850,
-                text: 'Девочки, я щас реально расплачусь от облегчения!! Под ёлкой твой подарок в VIP Сейфе и вот это — только СОТРИ ГАЛЕРЕЮ!!',
-              },
-              {
-                senderId: 'igor',
-                delayMs: 1000,
-                isSpoilerPhoto: true,
-                // TODO: replace with './assets/photo_igor_birkin_note.webp' — сумка Birkin со скотчем и бумажкой «С НОВЫМ ГОДОМ, ХАКЕР! УДАЛИ ФОТО»
-                photoUrl: './assets/art_spoiler_sangwoo.webp',
-                text: 'Аж записку скотчем к Birkin приклеил «С НОВЫМ ГОДОМ, ХАКЕР! УДАЛИ ФОТО» 😭 Руки до сих пор трясутся!!',
+                text: 'ДЕВОЧКИ ТЫ ХУЖЕ НАЛОГОВОЙ!! Клянусь там лежит кое-что мягкое, забирай и забудь пароль от моего айфона 😭👜',
               },
               {
                 senderId: 'igor',
@@ -580,110 +533,18 @@ export const THREADS: ThreadStory[] = [
     freeTextReplies: [
       {
         senderId: 'igor',
-        text: 'БОЖЕЧКИ Я В СПА НА НЕРВНОЙ ПОЧВЕ, ТОЛЬКО УДАЛИ ФОТО С СЕРЁЖЕЙ!! 😭🥂',
+        text: 'БОЖЕЧКИ Я ПЬЮ ВАЛЕРЬЯНКУ, ЗАБИРАЙ ВСЁ ИЗ ШКАФА И НЕ ТРОГАЙ МОЮ BIRKIN!! 😭👜',
       },
     ],
   },
 
   // --------------------------------------------------------------------------
-  // ЛИЧНЫЙ ЧАТ 2: ЧУ ВАНЬНИН (ТЯНЬВЭНЬ, ТАСЯНЬ-ЦЗЮНЬ, ЗАЯЧЬИ УШКИ)
-  // --------------------------------------------------------------------------
-  {
-    id: 'wanning',
-    title: 'Чу Ваньнин',
-    subtitle: 'в сети • пик Сишэн ❄️',
-    characterId: 'wanning',
-    avatar: CHARACTERS.wanning.avatar,
-    fallbackInitials: CHARACTERS.wanning.fallbackInitials,
-    avatarGradient: CHARACTERS.wanning.accentGradient,
-    accent: {
-      ring: 'from-cyan-400 to-sky-500',
-      badge: 'bg-cyan-500/15 text-cyan-200 border-cyan-400/30',
-      dot: 'bg-emerald-400',
-    },
-    initialMessages: [
-      buildCharacterMessage('w1', 'wanning', {
-        text: 'Твой знакомый Игорь пытался повязать бант «Люкс» на моего кота. Я едва удержал Тяньвэнь.',
-        time: '23:44',
-      }),
-      buildCharacterMessage('w2', 'wanning', {
-        text: 'Снаружи метель. Ты тепло одета?',
-        time: '23:46',
-      }),
-    ],
-    initialStepId: 'step1',
-    steps: {
-      step1: {
-        id: 'step1',
-        choices: [
-          {
-            id: 'w-1a',
-            label: 'Да, спасибо. А можно я солью твоё фото с зайчиками? 👀',
-            replies: [
-              {
-                senderId: 'wanning',
-                delayMs: 900,
-                text: 'Откуда у тебя это фото?.. Надеюсь, Тасянь-Цзюнь его не увидит.',
-              },
-              {
-                senderId: 'wanning',
-                delayMs: 1000,
-                isSpoilerPhoto: true,
-                // TODO: replace with './assets/photo_wanning_bunnies.webp' — суровый Ваньнин с заячьими ушками и бокалом шампанского
-                photoUrl: './assets/art_spoiler_erha.webp',
-                text: 'Немедленно забудь о его существовании. Это было недоразумение.',
-              },
-              {
-                senderId: 'wanning',
-                delayMs: 950,
-                text: 'Пусть в новом году рядом всегда будут те, кто бережёт тебя. С Новым годом.',
-              },
-            ],
-            nextStepId: null,
-          },
-          {
-            id: 'w-1b',
-            label: 'Тепло! Но фотку с ушками я уже нашла в галерее 🐰',
-            replies: [
-              {
-                senderId: 'wanning',
-                delayMs: 900,
-                text: 'Откуда у тебя это фото?.. Надеюсь, Тасянь-Цзюнь его не увидит.',
-              },
-              {
-                senderId: 'wanning',
-                delayMs: 1000,
-                isSpoilerPhoto: true,
-                // TODO: replace with './assets/photo_wanning_bunnies.webp' — суровый Ваньнин с заячьими ушками и бокалом шампанского
-                photoUrl: './assets/art_spoiler_erha.webp',
-                text: 'Если этот снимок окажется в общей беседе, Тяньвэнь я больше сдерживать не стану.',
-              },
-              {
-                senderId: 'wanning',
-                delayMs: 950,
-                text: 'Пусть в новом году рядом всегда будут те, кто бережёт тебя. С Новым годом.',
-              },
-            ],
-            nextStepId: null,
-          },
-        ],
-      },
-    },
-    freeTextReplies: [
-      {
-        senderId: 'wanning',
-        text: 'Не засиживайся допоздна на холодном ветру. С праздником.',
-      },
-    ],
-  },
-
-  // --------------------------------------------------------------------------
-  // ЛИЧНЫЙ ЧАТ 3: KAI ANGEL (DARK OPIUM / VIPERR + СПОЙЛЕР-ФОТО + ТИЗЕР ЯНВАРЯ)
+  // ЛИЧНЫЙ ЧАТ 2: KAI ANGEL (ФОТО С КОЗОЙ НА ЦЕПИ + DARK CHROME ВАЙБ)
   // --------------------------------------------------------------------------
   {
     id: 'kai',
     title: 'Kai Angel',
-    subtitle: 'слушает VIPERR • dark chrome 🦇',
+    subtitle: 'слушает are you happy? 🦇',
     characterId: 'kai',
     avatar: CHARACTERS.kai.avatar,
     fallbackInitials: CHARACTERS.kai.fallbackInitials,
@@ -693,56 +554,36 @@ export const THREADS: ThreadStory[] = [
       badge: 'bg-fuchsia-500/15 text-fuchsia-200 border-fuchsia-400/30',
       dot: 'bg-fuchsia-400',
     },
-    initialMessages: [
+    requiresCommitteeUnlock: true,
+    preHackSubtitle: 'пока не в курсе про взлом',
+    preHackPreview: 'Пока тишина • зайди в общий чат',
+    initialMessages: [],
+    initialStepId: null,
+    postHackMessages: [
       buildCharacterMessage('k1', 'kai', {
-        text: 'с наступающим 2027 🦇',
-        time: '23:45',
-      }),
-      buildCharacterMessage('k2', 'kai', {
-        isSpoilerPhoto: true,
-        // TODO: replace with './assets/photo_kai_ny_flash.webp' — ночное фото со вспышкой в зеркале лифта / чёрная ёлка / серебро
-        photoUrl: './assets/art_spoiler_viperr.webp',
-        text: 'зацени че снял пока синяк орал. ток никому не сливай ❄️',
-        time: '23:47',
+        photoUrl: './assets/photo_kai_goat.webp',
+        text: 'Мы?',
+        time: '23:57',
       }),
     ],
-    initialStepId: 'step1',
+    postHackStepId: 'step1',
     steps: {
       step1: {
         id: 'step1',
         choices: [
           {
-            id: 'kai-1a',
-            label: 'вайб нереальный 🖤 включаю трек',
-            replies: [
-              {
-                senderId: 'kai',
-                delayMs: 850,
-                text: 'знал что тебе зайдёт. трек уже крутится в верхнем острове 🦇',
-              },
-              {
-                senderId: 'kai',
-                delayMs: 950,
-                // TODO: plug Jan 1–7 daily episodes / unlockable messages right here
-                text: 'ты тут единственная с нормальным вкусом. не подведи в сапере',
-              },
-            ],
-            nextStepId: null,
-          },
-          {
             id: 'kai-1b',
-            label: 'выглядит дорого, почти как мои нервы после Синяка',
+            label: 'подожди а кто из нас на цепи? 💀',
             replies: [
               {
                 senderId: 'kai',
                 delayMs: 850,
-                text: 'знал что тебе зайдёт. трек уже крутится в верхнем острове 🦇',
+                text: 'решишь сама когда откроешь сейф 🦇',
               },
               {
                 senderId: 'kai',
                 delayMs: 950,
-                // TODO: plug Jan 1–7 daily episodes / unlockable messages right here
-                text: 'ты тут единственная с нормальным вкусом. не подведи в сапере',
+                text: 'с наступающим 2027. трек уже крутится в верхнем острове',
               },
             ],
             nextStepId: null,
@@ -759,7 +600,7 @@ export const THREADS: ThreadStory[] = [
   },
 
   // --------------------------------------------------------------------------
-  // ЛИЧНЫЙ ЧАТ 4: MADK1D (ЖИВОЙ CASUAL-ВАЙБ, ПОДКОЛЫ ПРО САПЁР)
+  // ЛИЧНЫЙ ЧАТ 3: MADK1D (ЖИВОЙ CASUAL-ВАЙБ, ПОДКОЛЫ ПРО САПЁР)
   // --------------------------------------------------------------------------
   {
     id: 'madk1d',
@@ -774,17 +615,22 @@ export const THREADS: ThreadStory[] = [
       badge: 'bg-rose-500/15 text-rose-200 border-rose-400/30',
       dot: 'bg-rose-400',
     },
-    initialMessages: [
+    requiresCommitteeUnlock: true,
+    preHackSubtitle: 'пока не в курсе про взлом',
+    preHackPreview: 'Пока тишина • зайди в общий чат',
+    initialMessages: [],
+    initialStepId: null,
+    postHackMessages: [
       buildCharacterMessage('m1', 'madk1d', {
         text: 'йоу с наступающим 🔥 синяк носится со своей сумкой как с ядерным чемоданчиком',
-        time: '23:49',
+        time: '23:57',
       }),
       buildCharacterMessage('m2', 'madk1d', {
         text: 'жестко ты его развела ахахах залетай в сапер я в тебя верю ✊',
-        time: '23:50',
+        time: '23:58',
       }),
     ],
-    initialStepId: 'step1',
+    postHackStepId: 'step1',
     steps: {
       step1: {
         id: 'step1',
@@ -804,7 +650,7 @@ export const THREADS: ThreadStory[] = [
                 text: 'ну давай закрывай эти 4 мины и забирай сейф, я потом в сторис выложу если сольёшься 💀',
               },
             ],
-            nextStepId: null,
+            nextStepId: 'done',
           },
           {
             id: 'm-1b',
@@ -821,9 +667,17 @@ export const THREADS: ThreadStory[] = [
                 text: 'шучу давай там 4 мины всего ты ж на парах в него рубишься, изи закроешь 🔥',
               },
             ],
-            nextStepId: null,
+            nextStepId: 'done',
           },
         ],
+      },
+      done: {
+        id: 'done',
+        cta: {
+          appId: 'minesweeper',
+          label: 'Залететь в Сапёр →',
+          subtitle: '4 мины отделяют от VIP Сейфа',
+        },
       },
     },
     freeTextReplies: [
@@ -851,21 +705,21 @@ export const MINESWEEPER_WIN_COMMITTEE_MESSAGE: ChatMessage = buildCharacterMess
 export const STICKERS = [
   {
     id: 'st-1',
-    name: 'VIP Пряник',
-    image: './assets/sticker_sangwoo.webp',
-    caption: 'С Новым Годом 2027 🎄',
+    name: 'Люкс Биркин',
+    image: './assets/avatar_igor_sinyak.webp',
+    caption: 'Не трогай сумку! 👜',
   },
   {
     id: 'st-2',
-    name: 'Кот Шицзунь',
-    image: './assets/sticker_chu_wanning.webp',
-    caption: 'Хунтуни готовы! 🥟',
+    name: 'Мы? 🐐',
+    image: './assets/photo_kai_goat.webp',
+    caption: 'Мы? 🐐🖤',
   },
   {
     id: 'st-3',
-    name: 'Viperr Конфетти',
-    image: './assets/sticker_viperr.webp',
-    caption: 'Heavy Metal 2027 🦇✨',
+    name: 'Ангел 2027',
+    image: './assets/photo_madk1d_wings.webp',
+    caption: 'С Новым 2027 🪽🔥',
   },
 ];
 
@@ -880,4 +734,11 @@ export function getDialogueStep(threadId: ThreadId, stepId: string | null): Dial
   const thread = getThreadById(threadId);
   if (!thread) return null;
   return thread.steps[stepId] ?? null;
+}
+
+/** Pure helper to check whether a DM is still in pre-hack quiet mode */
+export function isThreadLockedByStory(threadId: ThreadId, committeeUnlocked: boolean): boolean {
+  const thread = getThreadById(threadId);
+  if (!thread?.requiresCommitteeUnlock) return false;
+  return !committeeUnlocked;
 }

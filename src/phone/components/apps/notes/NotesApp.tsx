@@ -117,7 +117,7 @@ export const NotesApp: React.FC<NotesAppProps> = ({
   };
 
   const handleToggleBudgetItem = (item: BudgetChecklistItem) => {
-    if (item.lockedBySangwoo) {
+    if (item.lockedByCreator) {
       vibrate([40, 60, 40]);
       playTapSound(220, 0.06);
       showToast('madk1d запретил менять этот пункт 🔥');

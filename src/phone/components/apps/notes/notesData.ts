@@ -3,17 +3,17 @@ export interface BudgetChecklistItem {
   title: string;
   note: string;
   checked: boolean;
-  lockedBySangwoo?: boolean;
+  lockedByCreator?: boolean;
 }
 
-export const NOTES_BUDGET_STORAGE_KEY = 'ios18_notes_budget_v2';
-export const NOTES_LYRICS_STORAGE_KEY = 'ios18_notes_lyrics_v2';
+export const NOTES_BUDGET_STORAGE_KEY = 'ios18_notes_budget_v3';
+export const NOTES_LYRICS_STORAGE_KEY = 'ios18_notes_lyrics_v3';
 
 export const DEFAULT_BUDGET_ITEMS: BudgetChecklistItem[] = [
   {
     id: 'b1',
     title: 'Аренда пентхауса на 31 декабря',
-    note: 'Оплатил: Тасянь-Цзюнь (древними золотыми слитками, риелтор в шоке)',
+    note: 'Оплатил: Игорь Синяк (по карте VIP Black, потом полчаса проверял чек)',
     checked: true,
   },
   {
@@ -25,7 +25,7 @@ export const DEFAULT_BUDGET_ITEMS: BudgetChecklistItem[] = [
   {
     id: 'b3',
     title: 'Концертный звук и черная мишура',
-    note: 'Ответственные: Kai Angel & 9mice',
+    note: 'Ответственный: Kai Angel (VIPERR dark chrome сетап)',
     checked: true,
   },
   {
@@ -33,7 +33,7 @@ export const DEFAULT_BUDGET_ITEMS: BudgetChecklistItem[] = [
     title: 'Купить бенгальские огни, чтобы устроить шоу',
     note: 'Ответственный: madk1d (НЕ ТРОГАТЬ 🔥)',
     checked: false,
-    lockedBySangwoo: true,
+    lockedByCreator: true,
   },
   {
     id: 'b5',
@@ -44,15 +44,15 @@ export const DEFAULT_BUDGET_ITEMS: BudgetChecklistItem[] = [
 ];
 
 export const LYRIC_SLOTS: string[][] = [
-  ['Rick Owens в сугробе', 'рублюсь в Сапёра на паре', 'ем оливье в подвале'],
+  ['Rick Owens в сугробе', 'рублюсь в Сапёра на паре', 'взломала айфон Синяка'],
   [
     'Archive Balenciaga под бой курантов',
-    'леплю хунтуни с Чу Ваньнином',
+    'лечу с белыми крыльями как madk1d',
     'прячусь от 10 чемоданов Синяка',
   ],
   [
     'Heavy Metal 2027 в пентхаусе',
     'ищу код от Сейфа под ёлкой',
-    'жмякаю Жабу удачи за мандарины',
+    'врубаю «are you happy?» в сугробе',
   ],
 ];

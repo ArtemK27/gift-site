@@ -17,7 +17,7 @@ export interface PhoneExperienceProps {
   initialScreen?: PhoneScreen;
   /** Optional callback to return to Stage 1 (IntroExperience in gift-site2). */
   onReplayIntro?: () => void;
-  /** Whether to auto-start background phone music on mount. Default: true. */
+  /** Whether to auto-start background phone music on mount. Default: false. */
   autoStartMusic?: boolean;
 }
 

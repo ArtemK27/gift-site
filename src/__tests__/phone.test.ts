@@ -5,10 +5,19 @@ import {
   CHARACTERS,
   STORIES_DATA,
   THREADS,
+  STICKERS,
   MINESWEEPER_WIN_COMMITTEE_MESSAGE,
   getThreadById,
   getDialogueStep,
+  isThreadLockedByStory,
 } from '../phone/components/apps/messenger/storyData';
+import { resolveStoryNavigation } from '../phone/components/apps/messenger/StoryViewerModal';
+import {
+  MESSENGER_STORAGE_KEY,
+  createDefaultMessengerState,
+  applyCommitteeUnlockToState,
+} from '../phone/context/MessengerContext';
+import { DEFAULT_TRACKS } from '../phone/context/AudioContext';
 import {
   GRID_SIZE,
   TOTAL_MINES,
@@ -133,11 +142,33 @@ test('Minesweeper 6x6 board guarantees safe first click and wins when all 32 saf
   assert.equal(won, true);
 });
 
-test('Messenger data-driven storyData includes 4 characters, 5 threads, stories, and Igor panic unlock flow', () => {
-  assert.deepEqual(Object.keys(CHARACTERS).sort(), ['igor', 'kai', 'madk1d', 'wanning']);
+test('Messenger storyData has 3 real characters, 4 threads, branch-matched blackmail, zero 27 spoilers, and zero obsolete lore', () => {
+  assert.deepEqual(Object.keys(CHARACTERS).sort(), ['igor', 'kai', 'madk1d']);
   assert.equal(CHARACTERS.madk1d.avatar, './assets/avatar_madk1d.webp');
-  assert.equal(THREADS.length, 5);
-  assert.equal(STORIES_DATA.length, 4);
+  assert.equal(THREADS.length, 4);
+  assert.equal(STORIES_DATA.length, 3);
+
+  // Verify zero Chu Wanning / Erha / Sangwoo / art_spoiler_ / Серёжа leftovers in storyData
+  const serializedStory = JSON.stringify({ CHARACTERS, STORIES_DATA, THREADS, STICKERS });
+  for (const forbidden of [
+    /wanning/i,
+    /Ваньнин/i,
+    /Мо Жань/i,
+    /Сишэн/i,
+    /хунтун/i,
+    /erha/i,
+    /Сану/i,
+    /sangwoo/i,
+    /art_spoiler_/i,
+    /Серёж/i,
+    /Сереж/i,
+  ]) {
+    assert.equal(
+      forbidden.test(serializedStory),
+      false,
+      `Forbidden obsolete term matched in storyData: ${forbidden}`
+    );
+  }
 
   for (const story of STORIES_DATA) {
     assert.ok(CHARACTERS[story.characterId]);
@@ -152,64 +183,175 @@ test('Messenger data-driven storyData includes 4 characters, 5 threads, stories,
     }
   }
   const igorStory = STORIES_DATA.find((s) => s.characterId === 'igor');
-  assert.ok(igorStory?.slides.some((sl) => sl.image === './assets/story_igor.webp'));
+  assert.equal(igorStory?.slides.length, 2);
+  assert.deepEqual(
+    igorStory?.slides.map((sl) => sl.image),
+    ['./assets/story_igor.webp', './assets/gallery_igor_snow_glam.webp']
+  );
   const kaiStory = STORIES_DATA.find((s) => s.characterId === 'kai');
-  assert.ok(kaiStory?.slides.some((sl) => sl.image === './assets/story_kai_tree.webp'));
+  assert.equal(kaiStory?.slides.length, 2);
+  assert.deepEqual(
+    kaiStory?.slides.map((sl) => sl.image),
+    ['./assets/story_kai_tree.webp', './assets/gallery_group_ny.webp']
+  );
   const madk1dStory = STORIES_DATA.find((s) => s.characterId === 'madk1d');
-  assert.ok(madk1dStory?.slides.some((sl) => sl.image === './assets/story_madk1d.webp'));
+  assert.equal(madk1dStory?.slides.length, 2);
+  assert.deepEqual(
+    madk1dStory?.slides.map((sl) => sl.image),
+    ['./assets/story_madk1d.webp', './assets/story_madk1d_wings.webp']
+  );
+  assert.equal(madk1dStory?.slides[1].isAnimated, true);
+  assert.equal(madk1dStory?.slides[1].durationMs, 6000);
 
   const committee = getThreadById('committee');
   assert.ok(committee);
   assert.equal(committee.avatar, './assets/avatar_group_dog.webp');
+  assert.equal(committee.initialMessages.length, 3);
   assert.equal(committee.initialStepId, 'hack_intro');
+
+  // Ensure ZERO code-digit "27" leaks anywhere in committee thread or Kai DM before winning Minesweeper
+  const committeeSerialized = JSON.stringify(committee);
+  assert.equal(/••27|\?\?27|2427|(?<!20)27/.test(committeeSerialized), false);
+  const kaiThread = getThreadById('kai');
+  assert.ok(kaiThread);
+  assert.equal(/••27|\?\?27|2427|(?<!20)27/.test(JSON.stringify(kaiThread)), false);
+
   const introStep = getDialogueStep('committee', committee.initialStepId);
   assert.ok(introStep?.choices && introStep.choices.length >= 2);
 
   const blackmailStep = getDialogueStep('committee', introStep.choices[0].nextStepId);
   assert.equal(blackmailStep?.id, 'blackmail_igor');
-  assert.ok(blackmailStep?.choices && blackmailStep.choices.length >= 2);
+  assert.ok(blackmailStep?.choices && blackmailStep.choices.length === 2);
+
+  // Branch A: Birkin delivery -> shaurmichnaya (no photo / Egor mention)
+  const birkinBranch = blackmailStep.choices.find((c) => c.id === 'c-blackmail-birkin');
+  assert.ok(birkinBranch);
+  assert.equal(birkinBranch.unlockAction, 'committee');
+  const birkinVoice = birkinBranch.replies.find((r) => r.isVoiceNote);
+  assert.ok(birkinVoice?.voiceTranscript?.includes('ШАУРМИЧНАЯ'));
+  assert.equal(/ЕГОР|ФОТО/i.test(JSON.stringify(birkinBranch.replies)), false);
+
+  // Branch B: Egor Kreed gallery photo (no shaurmichnaya mention)
+  const photoBranch = blackmailStep.choices.find((c) => c.id === 'c-blackmail-photo');
+  assert.ok(photoBranch);
+  assert.equal(photoBranch.unlockAction, 'committee');
+  assert.ok(photoBranch.label.includes('Егором Кридом'));
+  const photoVoice = photoBranch.replies.find((r) => r.isVoiceNote);
+  assert.ok(photoVoice?.voiceTranscript?.includes('ФОТО С ЕГОРОМ'));
+  assert.equal(/ШАУРМИЧН/i.test(JSON.stringify(photoBranch.replies)), false);
 
   for (const panicChoice of blackmailStep.choices) {
-    assert.equal(panicChoice.unlockAction, 'committee');
     assert.ok(
-      panicChoice.replies.some(
-        (r) =>
-          r.senderId === 'igor' &&
-          r.text ===
-            'ВСЕ, Я БОЛЬШЕ НЕ МОГУ! ЗАБЕРИТЕ МОЙ ПАРОЛЬ! ОН ВЕЗДЕ 24•• ! ОТСТАНЬТЕ ОТ МОЕЙ СУМКИ!'
-      )
+      panicChoice.replies.some((r) => r.senderId === 'igor' && r.text?.includes('24••'))
     );
     const doneStep = getDialogueStep('committee', panicChoice.nextStepId);
     assert.equal(doneStep?.cta?.appId, 'minesweeper');
   }
 
+  // Only post-Minesweeper-win message reveals 2427
   assert.ok(MINESWEEPER_WIN_COMMITTEE_MESSAGE.text?.includes('2427'));
 });
 
-test('Gallery contains new NYE crew & Igor/Egor photos, 3 descriptive placeholders, and easter egg', () => {
-  assert.equal(GALLERY_ITEMS.length, 6);
+test('Messenger 2-stage progression gates DMs pre-hack and unlocks them with post-hack replies after committee', () => {
+  assert.equal(MESSENGER_STORAGE_KEY, 'ios18_messenger_state_v4');
+  assert.equal(isThreadLockedByStory('committee', false), false);
+  assert.equal(isThreadLockedByStory('igor', false), true);
+  assert.equal(isThreadLockedByStory('kai', false), true);
+  assert.equal(isThreadLockedByStory('madk1d', false), true);
+
+  assert.equal(isThreadLockedByStory('igor', true), false);
+  assert.equal(isThreadLockedByStory('kai', true), false);
+  assert.equal(isThreadLockedByStory('madk1d', true), false);
+
+  const stage0 = createDefaultMessengerState();
+  assert.equal(stage0.dmsUnlocked, false);
+  assert.deepEqual(stage0.unreadCounts, { committee: 3, igor: 0, kai: 0, madk1d: 0 });
+  assert.equal(stage0.messages.igor.length, 0);
+  assert.equal(stage0.messages.kai.length, 0);
+  assert.equal(stage0.messages.madk1d.length, 0);
+
+  const stage1 = applyCommitteeUnlockToState(stage0);
+  assert.equal(stage1.dmsUnlocked, true);
+  assert.ok(stage1.messages.igor.length >= 2);
+  assert.ok(stage1.messages.igor.some((m) => m.text?.includes('в шкафу')));
+  assert.ok(
+    stage1.messages.kai.some(
+      (m) => m.photoUrl === './assets/photo_kai_goat.webp' && m.text === 'Мы?' && !m.isSpoilerPhoto
+    )
+  );
+  assert.ok(stage1.messages.madk1d.length >= 2);
+  assert.ok(stage1.unreadCounts.igor > 0);
+  assert.ok(stage1.unreadCounts.kai > 0);
+  assert.ok(stage1.unreadCounts.madk1d > 0);
+});
+
+test('AudioContext DEFAULT_TRACKS serves the 3 compressed real tracks with matching covers', () => {
+  assert.equal(DEFAULT_TRACKS.length, 3);
+  assert.deepEqual(
+    DEFAULT_TRACKS.map((t) => ({ artist: t.artist, title: t.title, src: t.src, cover: t.cover })),
+    [
+      {
+        artist: 'Kai Angel',
+        title: 'are you happy?',
+        src: './assets/audio/Kai_Angel_-_are_you_happy.mp3',
+        cover: './assets/story_kai_tree.webp',
+      },
+      {
+        artist: 'madk1d',
+        title: 'TV',
+        src: './assets/audio/TV.mp3',
+        cover: './assets/photo_madk1d_wings.webp',
+      },
+      {
+        artist: 'VIPERR',
+        title: 'Heavy Metal NY',
+        src: './assets/audio/viperr-heavy-metal.mp3',
+        cover: './assets/photo_kai_goat.webp',
+      },
+    ]
+  );
+  assert.equal(DEFAULT_TRACKS[0].duration, 192);
+  assert.equal(DEFAULT_TRACKS[1].duration, 189);
+  assert.equal(DEFAULT_TRACKS[2].duration, 55);
+});
+
+test('StoryViewerModal resolveStoryNavigation advances slides cleanly and closes only after final slide', () => {
+  assert.deepEqual(resolveStoryNavigation(0, 2, 'next'), { type: 'slide', slideIndex: 1 });
+  assert.deepEqual(resolveStoryNavigation(1, 2, 'next'), { type: 'close' });
+  assert.deepEqual(resolveStoryNavigation(1, 2, 'prev'), { type: 'slide', slideIndex: 0 });
+  assert.deepEqual(resolveStoryNavigation(0, 2, 'prev'), { type: 'restart' });
+  assert.deepEqual(resolveStoryNavigation(0, 0, 'next'), { type: 'close' });
+});
+
+test('Gallery contains 6 real optimized WebP photos and 1 hidden easter egg', () => {
+  assert.equal(GALLERY_ITEMS.length, 7);
   const realPhotos = GALLERY_ITEMS.filter((i) => !i.isPlaceholder && !i.isEasterEgg);
   const placeholders = GALLERY_ITEMS.filter((i) => i.isPlaceholder);
   const easterEggs = GALLERY_ITEMS.filter((i) => i.isEasterEgg);
   assert.deepEqual(
     realPhotos.map((p) => p.image),
-    ['./assets/gallery_group_ny.webp', './assets/gallery_igor_egor.webp']
+    [
+      './assets/gallery_group_ny.webp',
+      './assets/gallery_igor_egor.webp',
+      './assets/gallery_birkin_rolls.webp',
+      './assets/gallery_igor_snow_glam.webp',
+      './assets/gallery_igor_bag_mountain.webp',
+      './assets/gallery_hermes_battle.webp',
+    ]
   );
-  assert.equal(placeholders.length, 3);
-  for (const ph of placeholders) {
-    assert.ok(ph.placeholderHint && ph.placeholderHint.length > 10);
-  }
+  assert.equal(placeholders.length, 0);
   assert.equal(easterEggs.length, 1);
+  assert.equal(easterEggs[0].id, 'g-7');
 });
 
-test('HomeScreen puts 4 core apps on Page 1 and 5 explore-later apps on Page 2', () => {
+test('HomeScreen puts 5 core apps (including Settings) on Page 1 and 4 explore-later apps on Page 2', () => {
   assert.deepEqual(
     PAGE_0_APPS.map((a) => a.id),
-    ['messenger', 'minesweeper', 'safe', 'gallery']
+    ['messenger', 'minesweeper', 'safe', 'gallery', 'settings']
   );
   assert.deepEqual(
     PAGE_1_APPS.map((a) => a.id),
-    ['notes', 'console', 'weather', 'clock', 'settings']
+    ['notes', 'console', 'weather', 'clock']
   );
 });
 

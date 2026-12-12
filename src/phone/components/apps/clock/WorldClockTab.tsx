@@ -151,16 +151,16 @@ export const WorldClockTab: React.FC<WorldClockTabProps> = ({
         <div className="bg-[#1c1c1e] rounded-2xl p-4 border border-white/10 shadow-md">
           <div className="flex items-start justify-between">
             <div>
-              <div className="text-xs text-white/45">Сегодня, -2 ч. (Цзючжоу, UTC+8)</div>
-              <div className="text-lg font-bold text-white">Пик Сишэн</div>
+              <div className="text-xs text-white/45">Сегодня, -2 ч. (Dark Forest, UTC+8)</div>
+              <div className="text-lg font-bold text-white">Северный лес</div>
             </div>
             <div className="text-3xl font-light font-mono text-white">
               {formatCityTimeFromUtc10(-2)}
             </div>
           </div>
           <div className="mt-2 pt-2 border-t border-white/[0.08] flex items-center gap-1.5 text-xs text-cyan-300 font-medium">
-            <span>🥟</span>
-            <span>Чу Ваньнин варит хунтуни 🥟</span>
+            <span>🦇</span>
+            <span>Kai Angel и madk1d у чёрной ёлки ❄️</span>
           </div>
         </div>
       </div>

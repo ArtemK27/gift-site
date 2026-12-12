@@ -110,7 +110,7 @@ export const WeatherApp: React.FC<WeatherAppProps> = ({ onBack }) => {
             <span>Новогодняя Ночь 2027</span>
             <span>❄️</span>
           </div>
-          <div className="text-xs text-sky-200/70 font-medium">Пентхаус Сану / Пик Сишэн</div>
+          <div className="text-xs text-sky-200/70 font-medium">Пентхаус Игоря / Северный лес</div>
 
           <div className="py-2">
             <div className="text-7xl font-extralight tracking-tighter text-white">-20°</div>
@@ -288,7 +288,7 @@ export const WeatherApp: React.FC<WeatherAppProps> = ({ onBack }) => {
             <div className="my-2">
               <div className="text-2xl font-bold text-white tracking-tight">4 м/с</div>
               <div className="text-[11px] text-white/60 mt-1 leading-tight">
-                С-З • Свежий северный бриз с гор Сишэн.
+                С-З • Свежий северный бриз и зимняя метель.
               </div>
             </div>
           </div>

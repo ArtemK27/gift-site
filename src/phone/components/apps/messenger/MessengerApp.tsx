@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, X } from 'lucide-react';
 import { useMessenger } from '../../../context/MessengerContext';
 import { useSettings } from '../../../context/SettingsContext';
-import { THREADS, ThreadId } from './storyData';
+import { THREADS, ThreadId, isThreadLockedByStory } from './storyData';
 import { playTapSound, vibrate } from '../../../utils/haptics';
 import { AppId } from '../../../types';
 import { ChatListView } from './ChatListView';
@@ -30,12 +30,28 @@ export const MessengerApp: React.FC<{
   const { questProgress, cipherCode } = useSettings();
   const [stickersOpen, setStickersOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [activeStoryIndex, setActiveStoryIndex] = useState<number | null>(null);
+  const [activeStory, setActiveStory] = useState<{ index: number; openId: number } | null>(null);
+  const storyOpenSeqRef = useRef(0);
   const reducedMotion = !!useReducedMotion();
 
+  const handleOpenStory = useCallback((storyIndex: number) => {
+    storyOpenSeqRef.current += 1;
+    setActiveStory({ index: storyIndex, openId: storyOpenSeqRef.current });
+  }, []);
+
+  const handleCloseStory = useCallback(() => {
+    setActiveStory(null);
+  }, []);
+
   const navigateApp = onNavigateApp ?? onOpenApp;
+  const committeeUnlocked = Boolean(questProgress.committeeUnlocked || state.clueRevealed);
   const thread = THREADS.find((item) => item.id === state.activeThread);
-  const isTypingInActiveThread = Boolean(thread && state.typing?.threadId === thread.id);
+  const isThreadPreHackLocked = Boolean(
+    thread && isThreadLockedByStory(thread.id, committeeUnlocked)
+  );
+  const isTypingInActiveThread = Boolean(
+    thread && !isThreadPreHackLocked && state.typing?.threadId === thread.id
+  );
 
   const goBack = () => {
     vibrate(15);
@@ -101,6 +117,8 @@ export const MessengerApp: React.FC<{
                     <span className="text-sky-400 font-medium">
                       {state.typing?.senderName} печатает…
                     </span>
+                  ) : isThreadPreHackLocked ? (
+                    thread.preHackSubtitle || 'пока тишина'
                   ) : (
                     thread.subtitle
                   )}
@@ -148,11 +166,12 @@ export const MessengerApp: React.FC<{
             <ChatListView
               key="chat-list-view"
               state={state}
+              committeeUnlocked={committeeUnlocked}
               query={query}
               reducedMotion={reducedMotion}
               onQueryChange={setQuery}
               onOpenThread={handleOpenThread}
-              onOpenStory={(storyIndex) => setActiveStoryIndex(storyIndex)}
+              onOpenStory={handleOpenStory}
             />
           ) : (
             <ChatThreadView
@@ -170,6 +189,7 @@ export const MessengerApp: React.FC<{
               onSelectChoice={(choiceId) => selectChoice(thread.id, choiceId)}
               onSendText={() => sendText(thread.id)}
               onSendSticker={(image, caption) => sendSticker(thread.id, image, caption)}
+              onOpenThread={handleOpenThread}
               onNavigateApp={navigateApp}
             />
           )}
@@ -178,12 +198,13 @@ export const MessengerApp: React.FC<{
 
       {/* Fullscreen Stories Viewer clipped strictly inside the phone viewport */}
       <AnimatePresence>
-        {activeStoryIndex !== null && (
+        {activeStory !== null && (
           <StoryViewerModal
-            initialStoryIndex={activeStoryIndex}
+            key={activeStory.openId}
+            initialStoryIndex={activeStory.index}
             reducedMotion={reducedMotion}
             onMarkViewed={markStoryViewed}
-            onClose={() => setActiveStoryIndex(null)}
+            onClose={handleCloseStory}
           />
         )}
       </AnimatePresence>

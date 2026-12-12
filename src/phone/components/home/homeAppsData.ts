@@ -51,6 +51,12 @@ export const PAGE_0_APPS: AppItemConfig[] = [
     legacyBadge: '3D',
     bg: 'bg-gradient-to-tr from-pink-500 via-purple-500 to-indigo-600',
   },
+  {
+    id: 'settings',
+    name: 'Настройки',
+    icon: Settings,
+    bg: 'bg-gradient-to-tr from-zinc-700 to-zinc-600',
+  },
 ];
 
 export const PAGE_1_APPS: AppItemConfig[] = [
@@ -82,12 +88,6 @@ export const PAGE_1_APPS: AppItemConfig[] = [
     icon: Clock,
     legacyBadge: '00:00',
     bg: 'bg-gradient-to-tr from-zinc-900 via-zinc-800 to-black',
-  },
-  {
-    id: 'settings',
-    name: 'Настройки',
-    icon: Settings,
-    bg: 'bg-gradient-to-tr from-zinc-700 to-zinc-600',
   },
 ];
 

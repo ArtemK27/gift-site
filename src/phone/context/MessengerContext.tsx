@@ -17,10 +17,11 @@ import {
   buildCharacterMessage,
   getDialogueStep,
   getThreadById,
+  isThreadLockedByStory,
 } from '../components/apps/messenger/storyData';
 import { useSettings } from './SettingsContext';
 
-export const MESSENGER_STORAGE_KEY = 'ios18_messenger_state_v3';
+export const MESSENGER_STORAGE_KEY = 'ios18_messenger_state_v4';
 
 export interface TypingStatus {
   threadId: ThreadId;
@@ -30,7 +31,8 @@ export interface TypingStatus {
 export type MessengerState = {
   messages: Record<ThreadId, ChatMessage[]>;
   stepByThread: Record<ThreadId, string | null>;
-  unreadThreads: Record<ThreadId, boolean>;
+  unreadCounts: Record<ThreadId, number>;
+  dmsUnlocked: boolean;
   viewedStories: Record<string, boolean>;
   revealed: Record<string, boolean>;
   activeThread: ThreadId | null;
@@ -40,31 +42,59 @@ export type MessengerState = {
   minesweeperRewardSent: boolean;
 };
 
-const createDefaultState = (): MessengerState => ({
+export const createDefaultMessengerState = (): MessengerState => ({
   messages: Object.fromEntries(
     THREADS.map((thread) => [thread.id, [...thread.initialMessages]])
   ) as Record<ThreadId, ChatMessage[]>,
   stepByThread: Object.fromEntries(
     THREADS.map((thread) => [thread.id, thread.initialStepId])
   ) as Record<ThreadId, string | null>,
-  unreadThreads: {
-    committee: true,
-    igor: true,
-    kai: true,
-    wanning: true,
-    madk1d: true,
+  unreadCounts: {
+    committee: getThreadById('committee')?.initialMessages.length ?? 3,
+    igor: 0,
+    kai: 0,
+    madk1d: 0,
   },
+  dmsUnlocked: false,
   viewedStories: {},
   revealed: {},
   activeThread: null,
-  draft: { committee: '', igor: '', kai: '', wanning: '', madk1d: '' },
+  draft: { committee: '', igor: '', kai: '', madk1d: '' },
   typing: null,
   clueRevealed: false,
   minesweeperRewardSent: false,
 });
 
+/** Pure transition: delivers post-hack DM messages and lights up unread badges once Igor breaks */
+export const applyCommitteeUnlockToState = (prev: MessengerState): MessengerState => {
+  if (prev.dmsUnlocked) return prev;
+
+  const nextMessages: Record<ThreadId, ChatMessage[]> = { ...prev.messages };
+  const nextStepByThread: Record<ThreadId, string | null> = { ...prev.stepByThread };
+  const nextUnreadCounts: Record<ThreadId, number> = { ...prev.unreadCounts };
+
+  for (const thread of THREADS) {
+    if (!thread.requiresCommitteeUnlock) continue;
+    const postMsgs = thread.postHackMessages ?? [];
+    const existing = nextMessages[thread.id] ?? [];
+    if (existing.length === 0 && postMsgs.length > 0) {
+      nextMessages[thread.id] = [...postMsgs];
+      nextStepByThread[thread.id] = thread.postHackStepId ?? null;
+      nextUnreadCounts[thread.id] = prev.activeThread === thread.id ? 0 : postMsgs.length;
+    }
+  }
+
+  return {
+    ...prev,
+    dmsUnlocked: true,
+    messages: nextMessages,
+    stepByThread: nextStepByThread,
+    unreadCounts: nextUnreadCounts,
+  };
+};
+
 const loadInitialState = (): MessengerState => {
-  const fallback = createDefaultState();
+  const fallback = createDefaultMessengerState();
   if (typeof window === 'undefined' || !window.localStorage) {
     return fallback;
   }
@@ -78,9 +108,10 @@ const loadInitialState = (): MessengerState => {
       stepByThread: parsed.stepByThread
         ? { ...fallback.stepByThread, ...parsed.stepByThread }
         : fallback.stepByThread,
-      unreadThreads: parsed.unreadThreads
-        ? { ...fallback.unreadThreads, ...parsed.unreadThreads }
-        : fallback.unreadThreads,
+      unreadCounts: parsed.unreadCounts
+        ? { ...fallback.unreadCounts, ...parsed.unreadCounts }
+        : fallback.unreadCounts,
+      dmsUnlocked: Boolean(parsed.dmsUnlocked),
       viewedStories: parsed.viewedStories || {},
       revealed: parsed.revealed || {},
       clueRevealed: Boolean(parsed.clueRevealed),
@@ -115,18 +146,20 @@ export const MessengerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     committee: 0,
     igor: 0,
     kai: 0,
-    wanning: 0,
     madk1d: 0,
   });
   const stateRef = useRef(state);
   stateRef.current = state;
+  const committeeUnlockedRef = useRef(questProgress.committeeUnlocked);
+  committeeUnlockedRef.current = questProgress.committeeUnlocked;
 
   useEffect(() => {
     try {
       const persisted = {
         messages: state.messages,
         stepByThread: state.stepByThread,
-        unreadThreads: state.unreadThreads,
+        unreadCounts: state.unreadCounts,
+        dmsUnlocked: state.dmsUnlocked,
         viewedStories: state.viewedStories,
         revealed: state.revealed,
         clueRevealed: state.clueRevealed,
@@ -139,7 +172,8 @@ export const MessengerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [
     state.messages,
     state.stepByThread,
-    state.unreadThreads,
+    state.unreadCounts,
+    state.dmsUnlocked,
     state.viewedStories,
     state.revealed,
     state.clueRevealed,
@@ -152,6 +186,14 @@ export const MessengerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, [state.clueRevealed, questProgress.committeeUnlocked, unlockQuestStep]);
 
+  // Stage 1: as soon as Igor breaks in group chat, deliver fresh post-hack messages to all 3 DMs
+  useEffect(() => {
+    if ((questProgress.committeeUnlocked || state.clueRevealed) && !state.dmsUnlocked) {
+      setState((prev) => applyCommitteeUnlockToState(prev));
+    }
+  }, [questProgress.committeeUnlocked, state.clueRevealed, state.dmsUnlocked]);
+
+  // ONLY fires AFTER the player genuinely wins Minesweeper
   useEffect(() => {
     if (questProgress.minesweeperUnlocked && !state.minesweeperRewardSent) {
       setState((prev) => {
@@ -168,9 +210,12 @@ export const MessengerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               ? prev.messages.committee
               : [...prev.messages.committee, MINESWEEPER_WIN_COMMITTEE_MESSAGE],
           },
-          unreadThreads: {
-            ...prev.unreadThreads,
-            committee: prev.activeThread !== 'committee',
+          unreadCounts: {
+            ...prev.unreadCounts,
+            committee:
+              prev.activeThread !== 'committee'
+                ? (prev.unreadCounts.committee || 0) + (alreadyExists ? 0 : 1)
+                : 0,
           },
         };
       });
@@ -187,8 +232,8 @@ export const MessengerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const reset = () => {
       clearAllTimers();
       sequence.current = 200;
-      freeReplyCounter.current = { committee: 0, igor: 0, kai: 0, wanning: 0, madk1d: 0 };
-      setState(createDefaultState());
+      freeReplyCounter.current = { committee: 0, igor: 0, kai: 0, madk1d: 0 };
+      setState(createDefaultMessengerState());
       try {
         window.localStorage.removeItem(MESSENGER_STORAGE_KEY);
       } catch {}
@@ -212,16 +257,18 @@ export const MessengerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setState((prev) => ({
       ...prev,
       messages: { ...prev.messages, [id]: [...prev.messages[id], msg] },
-      unreadThreads:
+      unreadCounts:
         !msg.isMe && prev.activeThread !== id
-          ? { ...prev.unreadThreads, [id]: true }
-          : prev.unreadThreads,
+          ? { ...prev.unreadCounts, [id]: (prev.unreadCounts[id] || 0) + 1 }
+          : prev.unreadCounts,
     }));
   }, []);
 
   const selectChoice = useCallback(
     (threadId: ThreadId, choiceId: string) => {
       if (busyThreadsRef.current.has(threadId)) return;
+      const isUnlocked = committeeUnlockedRef.current || stateRef.current.clueRevealed;
+      if (isThreadLockedByStory(threadId, isUnlocked)) return;
 
       const currentStepId = stateRef.current.stepByThread[threadId];
       const step = getDialogueStep(threadId, currentStepId);
@@ -268,20 +315,25 @@ export const MessengerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             index === choice.replies.length - 1 ? '23:57' : '23:56'
           );
           const isLast = index === choice.replies.length - 1;
-          setState((prev) => ({
-            ...prev,
-            typing: isLast && prev.typing?.threadId === threadId ? null : prev.typing,
-            messages: { ...prev.messages, [threadId]: [...prev.messages[threadId], msg] },
-            unreadThreads:
-              prev.activeThread !== threadId
-                ? { ...prev.unreadThreads, [threadId]: true }
-                : prev.unreadThreads,
-            stepByThread: isLast
-              ? { ...prev.stepByThread, [threadId]: choice.nextStepId }
-              : prev.stepByThread,
-            clueRevealed:
-              isLast && choice.unlockAction === 'committee' ? true : prev.clueRevealed,
-          }));
+          setState((prev) => {
+            const updated: MessengerState = {
+              ...prev,
+              typing: isLast && prev.typing?.threadId === threadId ? null : prev.typing,
+              messages: { ...prev.messages, [threadId]: [...prev.messages[threadId], msg] },
+              unreadCounts:
+                prev.activeThread !== threadId
+                  ? { ...prev.unreadCounts, [threadId]: (prev.unreadCounts[threadId] || 0) + 1 }
+                  : prev.unreadCounts,
+              stepByThread: isLast
+                ? { ...prev.stepByThread, [threadId]: choice.nextStepId }
+                : prev.stepByThread,
+              clueRevealed:
+                isLast && choice.unlockAction === 'committee' ? true : prev.clueRevealed,
+            };
+            return isLast && choice.unlockAction === 'committee'
+              ? applyCommitteeUnlockToState(updated)
+              : updated;
+          });
 
           playNotificationSound();
 
@@ -345,6 +397,8 @@ export const MessengerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const sendText = useCallback(
     (id: ThreadId) => {
+      const isUnlocked = committeeUnlockedRef.current || stateRef.current.clueRevealed;
+      if (isThreadLockedByStory(id, isUnlocked)) return;
       const text = stateRef.current.draft[id].trim();
       if (!text) return;
       addMessage(id, {
@@ -363,6 +417,8 @@ export const MessengerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const sendSticker = useCallback(
     (id: ThreadId, image: string, caption: string) => {
+      const isUnlocked = committeeUnlockedRef.current || stateRef.current.clueRevealed;
+      if (isThreadLockedByStory(id, isUnlocked)) return;
       addMessage(id, {
         id: `sticker-${++sequence.current}`,
         sender: 'Вы',
@@ -382,9 +438,9 @@ export const MessengerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setState((prev) => ({
       ...prev,
       activeThread,
-      unreadThreads: activeThread
-        ? { ...prev.unreadThreads, [activeThread]: false }
-        : prev.unreadThreads,
+      unreadCounts: activeThread
+        ? { ...prev.unreadCounts, [activeThread]: 0 }
+        : prev.unreadCounts,
     }));
   }, []);
 
@@ -407,8 +463,8 @@ export const MessengerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const unreadCount = useMemo(
-    () => Object.values(state.unreadThreads).filter(Boolean).length,
-    [state.unreadThreads]
+    () => Object.values(state.unreadCounts).reduce((sum, n) => sum + (n || 0), 0),
+    [state.unreadCounts]
   );
 
   const value = useMemo<MessengerActions>(
