@@ -1,199 +1,306 @@
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, Heart, Share, Info, SlidersHorizontal, DoorOpen, X, ImagePlus } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence, PanInfo, useReducedMotion } from 'framer-motion';
+import { ChevronLeft, ChevronRight, Heart, Info, ZoomIn, ZoomOut } from 'lucide-react';
 import { GalleryItem } from '../../../types';
 import { vibrate, playTapSound } from '../../../utils/haptics';
+import { WhoIsThereDoorView } from './WhoIsThereDoorView';
 
 interface PhotoViewerModalProps {
+  /** Selected item when viewing the Easter Egg or a single item */
   item: GalleryItem;
+  /** Swipeable list of real photos (length 6 in All Photos view) */
+  photos: GalleryItem[];
+  /** Current index inside `photos`, or -1 when viewing the Easter Egg */
+  currentIndex: number;
   isFavorited: boolean;
   showInfo: boolean;
   knockCount: number;
   onClose: () => void;
+  onSelectIndex: (nextIndex: number) => void;
   onToggleFavorite: (e: React.MouseEvent) => void;
   onToggleInfo: () => void;
   onDoorKnock: () => void;
+  onResetDoor: () => void;
 }
 
 export const PhotoViewerModal: React.FC<PhotoViewerModalProps> = ({
   item,
+  photos,
+  currentIndex,
   isFavorited,
   showInfo,
   knockCount,
   onClose,
+  onSelectIndex,
   onToggleFavorite,
   onToggleInfo,
   onDoorKnock,
+  onResetDoor,
 }) => {
+  const reducedMotion = !!useReducedMotion();
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [slideDir, setSlideDir] = useState<1 | -1>(1);
+  const lastTapTimeRef = useRef(0);
+
+  const isSwipeablePhoto =
+    !item.isEasterEgg && !item.isPlaceholder && currentIndex >= 0 && photos.length > 0;
+  const canGoPrev = isSwipeablePhoto && currentIndex > 0;
+  const canGoNext = isSwipeablePhoto && currentIndex < photos.length - 1;
+
+  // Reset zoom whenever photo changes
+  useEffect(() => {
+    setIsZoomed(false);
+  }, [item.id]);
+
+  const goPrev = useCallback(() => {
+    if (!canGoPrev) return;
+    vibrate(12);
+    playTapSound(440, 0.03);
+    setSlideDir(-1);
+    onSelectIndex(currentIndex - 1);
+  }, [canGoPrev, currentIndex, onSelectIndex]);
+
+  const goNext = useCallback(() => {
+    if (!canGoNext) return;
+    vibrate(12);
+    playTapSound(520, 0.03);
+    setSlideDir(1);
+    onSelectIndex(currentIndex + 1);
+  }, [canGoNext, currentIndex, onSelectIndex]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowLeft') goPrev();
+      if (e.key === 'ArrowRight') goNext();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, goPrev, goNext]);
+
+  const handlePhotoTap = () => {
+    const now = Date.now();
+    if (now - lastTapTimeRef.current < 300) {
+      lastTapTimeRef.current = 0;
+      vibrate(15);
+      playTapSound(isZoomed ? 420 : 620, 0.04);
+      setIsZoomed((prev) => !prev);
+      return;
+    }
+    lastTapTimeRef.current = now;
+  };
+
+  const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    if (isZoomed || !isSwipeablePhoto) return;
+    if ((info.offset.x < -50 || info.velocity.x < -320) && canGoNext) {
+      goNext();
+    } else if ((info.offset.x > 50 || info.velocity.x > 320) && canGoPrev) {
+      goPrev();
+    }
+  };
+
+  // Fullscreen atmospheric presentation for the "КТО ТАМ?" door / Memories experience
+  if (item.isEasterEgg) {
+    return (
+      <motion.div
+        data-testid="photo-viewer-modal"
+        initial={reducedMotion ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
+        className="absolute inset-0 z-50 bg-[#070709] select-none overflow-hidden"
+      >
+        {/* Minimal floating translucent back button — zero box chrome */}
+        <div className="absolute top-3 left-3.5 right-3.5 z-40 flex items-center justify-between pointer-events-none">
+          <button
+            type="button"
+            data-testid="photo-viewer-back"
+            onClick={onClose}
+            className="pointer-events-auto inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-full bg-black/45 backdrop-blur-xl text-white/90 text-[14px] font-medium active:opacity-60 transition-opacity cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4 -ml-0.5 stroke-[2.4]" />
+            <span>Фото</span>
+          </button>
+        </div>
+
+        <WhoIsThereDoorView
+          knockCount={knockCount}
+          onKnock={onDoorKnock}
+          onReset={onResetDoor}
+        />
+      </motion.div>
+    );
+  }
+
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
+      data-testid="photo-viewer-modal"
+      initial={reducedMotion ? false : { opacity: 0, scale: 0.97 }}
       animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-      className="absolute inset-0 z-50 bg-[#000000] flex flex-col justify-between select-none"
+      exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
+      className="absolute inset-0 z-50 bg-[#000000] flex flex-col justify-between select-none overflow-hidden"
     >
-      <div className="flex items-center justify-between px-4 pt-3 pb-2 bg-black/80 backdrop-blur-xl border-b border-white/10 z-20">
+      {/* Clean iOS Photos Navigation Header */}
+      <div className="shrink-0 flex items-center justify-between px-4 h-[48px] bg-black/85 backdrop-blur-xl border-b border-white/[0.08] z-20 gap-2">
         <button
           type="button"
+          data-testid="photo-viewer-back"
           onClick={onClose}
-          className="flex items-center gap-1 text-[#007aff] text-sm active:opacity-60"
+          className="flex items-center gap-0.5 text-[#0a84ff] text-[15px] font-normal active:opacity-55 shrink-0 -ml-1.5 cursor-pointer"
         >
-          <ChevronLeft className="w-6 h-6 -ml-1 stroke-[2.2]" />
+          <ChevronLeft className="w-5 h-5 stroke-[2.3]" />
           <span>Фото</span>
         </button>
 
-        <div className="text-center min-w-0 px-2">
-          <div className="text-xs font-bold text-white truncate">{item.title}</div>
-          <div className="text-[10px] text-white/50 font-mono truncate">{item.date}</div>
+        <div className="text-center min-w-0 flex-1 px-1">
+          <div className="text-[13px] font-semibold text-white truncate">{item.title}</div>
+          <div className="text-[11px] text-white/45 truncate">{item.date}</div>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Закрыть просмотр"
-          className="p-1.5 rounded-full bg-white/10 text-white active:scale-95"
+        <span
+          data-testid="photo-viewer-counter"
+          className="text-[12.5px] text-white/45 shrink-0 tabular-nums w-[44px] text-right"
         >
-          <X className="w-5 h-5" />
-        </button>
+          {currentIndex + 1} / {photos.length}
+        </span>
       </div>
 
-      <div className="flex-1 flex items-center justify-center p-4 relative overflow-hidden">
-        {item.isEasterEgg ? (
-          <div className="flex flex-col items-center text-center max-w-[320px]">
-            <motion.div
-              whileTap={{ scale: 0.94 }}
-              onClick={onDoorKnock}
-              className="w-36 h-56 rounded-t-[28px] border-4 border-amber-500 bg-gradient-to-b from-zinc-900 to-black shadow-[0_0_40px_rgba(245,158,11,0.35)] flex flex-col items-center justify-center cursor-pointer transition-all mb-4 relative"
-            >
-              <DoorOpen className="w-10 h-10 text-amber-400 mb-2" />
-              <span className="text-sm font-black font-mono text-amber-300">КТО ТАМ?</span>
-              <span className="text-[10px] text-white/50 mt-2 font-mono">
-                Стуков: {knockCount} / 3
-              </span>
-            </motion.div>
+      {/* Edge-to-Edge Full-Bleed Photo Stage (no card border/frame) */}
+      <div className="flex-1 min-h-0 flex items-center justify-center relative overflow-hidden bg-black">
+        {canGoPrev && !isZoomed && (
+          <button
+            type="button"
+            data-testid="photo-prev-btn"
+            aria-label="Предыдущее фото"
+            onClick={goPrev}
+            className="absolute left-2 z-30 w-9 h-9 rounded-full bg-black/45 hover:bg-black/65 backdrop-blur-md flex items-center justify-center text-white/85 active:scale-90 transition-all cursor-pointer"
+          >
+            <ChevronLeft size={20} />
+          </button>
+        )}
 
-            <h3 className="text-lg font-bold text-white mb-1">Скрытый новогодний архив</h3>
-            <p className="text-xs text-white/70 leading-relaxed mb-4">
-              {knockCount === 0 &&
-                'Постучите в дверь 3 раза, чтобы проверить, кто за ней прячется...'}
-              {knockCount === 1 &&
-                '— Тук-тук! Послышался шорох пакетов и голос Игоря: «ДЕВОЧКИ, ЭТО КУРЬЕР ИЗ ПАРИЖА?!»'}
-              {knockCount === 2 &&
-                '— Тук-тук-тук! Kai Angel: «открывай уже, это она пришла за подарком 🦇»'}
-              {knockCount >= 3 && (
-                <span className="text-amber-300 font-bold animate-pulse">
-                  ✨ «ДВЕРЬ ОТКРЫТА! Все персонажи поздравляют тебя с 2027 годом! Скорее открывай
-                  VIP Сейф!»
-                </span>
-              )}
-            </p>
+        {canGoNext && !isZoomed && (
+          <button
+            type="button"
+            data-testid="photo-next-btn"
+            aria-label="Следующее фото"
+            onClick={goNext}
+            className="absolute right-2 z-30 w-9 h-9 rounded-full bg-black/45 hover:bg-black/65 backdrop-blur-md flex items-center justify-center text-white/85 active:scale-90 transition-all cursor-pointer"
+          >
+            <ChevronRight size={20} />
+          </button>
+        )}
 
-            <button
-              type="button"
-              onClick={onDoorKnock}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 text-white text-xs font-bold shadow-lg active:scale-95 transition-transform"
-            >
-              {knockCount < 3 ? '🚪 Постучать в дверь' : '🎉 Дверь открыта!'}
-            </button>
-          </div>
-        ) : item.isPlaceholder ? (
-          <div className="w-full max-w-[340px] rounded-[24px] border-2 border-dashed border-white/20 bg-gradient-to-br from-[#171b27] via-[#10131c] to-[#0a0c12] p-6 flex flex-col items-center text-center shadow-2xl">
-            <div className="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 mb-4 shadow-[0_0_24px_rgba(56,189,248,0.2)]">
-              <ImagePlus className="w-7 h-7" />
-            </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-mono text-sky-300 uppercase tracking-wider mb-3">
-              {item.tag} • {item.title}
-            </span>
-            <p className="text-sm font-medium text-white/95 leading-relaxed mb-5">
-              «{item.placeholderHint}»
-            </p>
-            <div className="w-full rounded-xl bg-black/45 border border-white/10 p-3 text-left text-[11px] text-zinc-400 leading-relaxed">
-              <span className="text-zinc-200 font-semibold block mb-1">Как добавить фото:</span>
-              Сохрани картинку в <code className="text-sky-300">public/assets/</code> и замени этот
-              слот в <code className="text-sky-300">galleryData.ts</code> (убрав{' '}
-              <code className="text-amber-300">isPlaceholder</code>).
-            </div>
-          </div>
-        ) : (
-          <div className="relative w-full max-w-[370px] aspect-[9/16] max-h-[70vh] rounded-[24px] overflow-hidden border border-white/20 shadow-2xl">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.div
+            key={item.id}
+            data-testid="photo-viewer-stage"
+            data-zoomed={isZoomed ? 'true' : 'false'}
+            drag={isZoomed ? true : 'x'}
+            dragConstraints={
+              isZoomed
+                ? { left: -120, right: 120, top: -140, bottom: 140 }
+                : { left: 0, right: 0 }
+            }
+            dragElastic={isZoomed ? 0.15 : 0.38}
+            onDragEnd={handleDragEnd}
+            onClick={handlePhotoTap}
+            initial={
+              reducedMotion ? false : { opacity: 0, x: slideDir * 60, scale: 0.98 }
+            }
+            animate={{
+              opacity: 1,
+              x: 0,
+              y: 0,
+              scale: isZoomed ? 2.15 : 1,
+            }}
+            exit={
+              reducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, x: slideDir * -50, scale: 0.98, transition: { duration: 0.14 } }
+            }
+            transition={
+              reducedMotion
+                ? { duration: 0.1 }
+                : { type: 'spring', stiffness: 400, damping: 34, mass: 0.7 }
+            }
+            className={`relative w-full h-full flex items-center justify-center ${
+              isZoomed ? 'cursor-grab active:cursor-grabbing z-20' : 'cursor-zoom-in'
+            }`}
+          >
             <img
               src={item.image}
               alt={item.title}
+              draggable={false}
               decoding="async"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain pointer-events-none"
             />
-          </div>
-        )}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
+      {/* Expandable iOS EXIF Sheet */}
       <AnimatePresence>
-        {showInfo && !item.isEasterEgg && !item.isPlaceholder && (
+        {showInfo && !item.isPlaceholder && (
           <motion.div
-            initial={{ y: 80, opacity: 0 }}
+            initial={{ y: 32, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 80, opacity: 0 }}
-            className="px-6 py-3 bg-[#1c1c1e] border-t border-white/10 text-xs text-white/80 space-y-1"
+            exit={{ y: 32, opacity: 0 }}
+            className="shrink-0 px-5 py-3 bg-[#1c1c1e] border-t border-white/[0.08] text-xs text-white/80 space-y-1 z-20"
           >
-            <div className="font-bold text-white flex items-center justify-between">
+            <div className="font-semibold text-white flex items-center justify-between gap-2">
               <span>Apple iPhone 16 Pro</span>
-              <span className="text-white/40 font-mono">48 МП • ISO 100</span>
+              <span className="text-white/45 tabular-nums text-[11px]">48 МП · ISO 100</span>
             </div>
-            <div className="text-[11px] text-white/50 font-mono">
-              Основная камера 24 мм ƒ/1.78 • 8064 × 6048 • HEIF
-            </div>
-            <div className="text-[11px] text-cyan-300 font-medium">
-              Локация: Новогодняя ночь 2027 • Взлом системы
+            <div className="text-[12.5px] text-white/65 leading-snug">{item.subtitle}</div>
+            <div className="text-[11px] text-white/40 tabular-nums">
+              24 мм · ƒ/1.78 · Новогодняя ночь 2027
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="px-6 pt-3 pb-6 bg-black/80 backdrop-blur-xl border-t border-white/10 flex items-center justify-between text-[#007aff] z-20">
+      {/* Native iOS Photos Bottom Toolbar */}
+      <div className="shrink-0 px-8 pt-2.5 pb-6 bg-black/85 backdrop-blur-xl border-t border-white/[0.08] flex items-center justify-between text-[#0a84ff] z-20">
         <button
           type="button"
+          data-testid="photo-zoom-btn"
           onClick={() => {
             vibrate(15);
-            playTapSound();
+            playTapSound(isZoomed ? 420 : 620, 0.04);
+            setIsZoomed((prev) => !prev);
           }}
-          className="p-1 active:opacity-60"
-          title="Поделиться"
+          aria-label={isZoomed ? 'Сбросить масштаб' : 'Приблизить фото'}
+          className={`p-1.5 rounded-full active:scale-90 transition-all cursor-pointer ${
+            isZoomed ? 'bg-white/15 text-white' : 'text-[#0a84ff]'
+          }`}
         >
-          <Share className="w-5 h-5" />
+          {isZoomed ? <ZoomOut className="w-5 h-5" /> : <ZoomIn className="w-5 h-5" />}
         </button>
 
         <button
           type="button"
+          data-testid="photo-favorite-btn"
           onClick={onToggleFavorite}
-          className="p-1 active:scale-125 transition-transform"
-          title="Избранное"
+          aria-label={isFavorited ? 'Убрать из избранного' : 'Добавить в избранное'}
+          className="p-1.5 active:scale-125 transition-transform cursor-pointer"
         >
           <Heart
-            className={`w-6 h-6 ${isFavorited ? 'text-rose-500 fill-rose-500' : 'text-[#007aff]'}`}
+            className={`w-6 h-6 ${isFavorited ? 'text-[#ff453a] fill-[#ff453a]' : 'text-[#0a84ff]'}`}
           />
         </button>
 
         <button
           type="button"
+          data-testid="photo-info-btn"
           onClick={onToggleInfo}
-          className={`p-1 active:opacity-60 transition-colors ${
-            showInfo ? 'text-white' : 'text-[#007aff]'
+          aria-label="Информация о фото"
+          className={`p-1.5 rounded-full active:opacity-60 transition-colors cursor-pointer ${
+            showInfo ? 'bg-white/15 text-white' : 'text-[#0a84ff]'
           }`}
-          title="Информация"
         >
           <Info className="w-5 h-5" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            vibrate(15);
-            playTapSound();
-          }}
-          className="p-1 active:opacity-60"
-          title="Настройки"
-        >
-          <SlidersHorizontal className="w-5 h-5" />
         </button>
       </div>
     </motion.div>

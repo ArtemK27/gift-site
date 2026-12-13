@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   ChevronLeft,
-  X,
   Sparkles,
   Wind,
   Droplets,
@@ -68,12 +67,13 @@ export const WeatherApp: React.FC<WeatherAppProps> = ({ onBack }) => {
 
   return (
     <div
-      className="relative w-full h-full flex flex-col bg-gradient-to-b from-[#101b33] via-[#0b1324] to-[#040810] text-white select-none z-30 overflow-hidden isolate font-sans"
+      className="relative w-full h-full flex flex-col bg-gradient-to-b from-[#132342] via-[#0e1a30] to-[#070d1a] text-white select-none z-30 overflow-hidden isolate font-sans"
       style={{ contain: 'layout paint' }}
     >
       {!isClosing && <WeatherBlizzardCanvas blizzardStartTimeRef={blizzardStartTimeRef} />}
 
-      <div className="relative flex items-center justify-between px-4 pt-3 pb-2.5 bg-black/40 backdrop-blur-xl border-b border-white/10 z-20">
+      {/* Seamless Apple Weather Top Bar (single back button, no redundant X) */}
+      <header className="relative shrink-0 flex items-center justify-between px-4 h-[46px] bg-transparent z-20">
         <button
           type="button"
           onClick={() => {
@@ -81,143 +81,126 @@ export const WeatherApp: React.FC<WeatherAppProps> = ({ onBack }) => {
             playTapSound(400, 0.04);
             handleClose();
           }}
-          className="flex items-center gap-1 text-sky-400 hover:text-sky-300 active:opacity-60 transition-all -ml-1 py-1 px-1.5 rounded-lg"
+          className="flex items-center gap-0.5 text-white/90 active:opacity-55 transition-opacity -ml-1.5 py-1 pr-2 cursor-pointer"
           aria-label="Назад"
         >
-          <ChevronLeft className="w-6 h-6 stroke-[2.4]" />
-          <span className="text-base font-normal">Назад</span>
+          <ChevronLeft className="w-5 h-5 stroke-[2.3]" />
+          <span className="text-[15px] font-normal">Домой</span>
         </button>
 
-        <span className="text-base font-semibold text-white tracking-tight">Погода</span>
+        <span className="text-[14px] font-medium text-white/75 tracking-tight">Погода</span>
 
-        <button
-          type="button"
-          onClick={() => {
-            vibrate(20);
-            playTapSound(420, 0.04);
-            handleClose();
-          }}
-          className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center backdrop-blur-md border border-white/15 text-white/80 transition-all"
-          aria-label="Закрыть погоду"
-        >
-          <X className="w-4 h-4 stroke-[2.4]" />
-        </button>
-      </div>
+        <span className="w-[62px]" aria-hidden="true" />
+      </header>
 
-      <div className="relative flex-1 overflow-y-auto px-4 pt-4 pb-8 space-y-5 overscroll-contain touch-pan-y z-20">
-        <div className="text-center pt-2 pb-1 space-y-1">
-          <div className="flex items-center justify-center gap-1.5 text-lg font-bold tracking-tight text-white">
-            <span>Новогодняя Ночь 2027</span>
-            <span>❄️</span>
+      <div className="relative flex-1 min-h-0 overflow-y-auto px-4 pt-1 pb-12 space-y-3.5 overscroll-contain touch-pan-y z-20">
+        {/* Authentic Apple Weather Hero Temperature */}
+        <div className="text-center pt-1 pb-3">
+          <div className="text-[22px] font-normal tracking-tight text-white">
+            Новогодняя ночь
           </div>
-          <div className="text-xs text-sky-200/70 font-medium">Пентхаус Игоря / Северный лес</div>
+          <div className="text-[13px] text-white/60 mt-0.5">Пентхаус Игоря</div>
 
-          <div className="py-2">
-            <div className="text-7xl font-extralight tracking-tighter text-white">-20°</div>
-            <div className="text-sm font-medium text-sky-100/90 mt-1">Мороз и снегопад</div>
-            <div className="text-xs text-white/60 font-medium mt-0.5">Макс.: -17°, мин.: -24°</div>
+          <div className="text-[76px] leading-[1.02] font-thin tracking-tighter text-white mt-1 tabular-nums">
+            -20°
+          </div>
+          <div className="text-[15px] font-medium text-white/90 mt-1">Мороз и снегопад</div>
+          <div className="text-[14px] text-white/75 font-medium mt-0.5 tabular-nums">
+            Макс.: -17°, мин.: -24°
           </div>
         </div>
 
+        {/* Clean Borderless Frosted Action Row — Blizzard */}
         <button
           type="button"
           onClick={handleTriggerBlizzard}
           disabled={isBlizzardActive}
           aria-label="Запустить новогоднюю метель"
-          className={`w-full relative overflow-hidden py-3 px-4 rounded-2xl flex items-center justify-between border transition-all duration-300 backdrop-blur-xl shadow-lg active:scale-[0.98] ${
+          className={`w-full py-3.5 px-4 rounded-[16px] flex items-center justify-between backdrop-blur-2xl transition-colors active:scale-[0.99] ${
             isBlizzardActive
-              ? 'bg-gradient-to-r from-cyan-500/30 via-sky-500/35 to-blue-600/30 border-cyan-300/60 shadow-[0_0_25px_rgba(56,189,248,0.35)] cursor-default'
-              : 'bg-white/[0.08] hover:bg-white/[0.14] border-white/20 hover:border-sky-300/40 cursor-pointer'
+              ? 'bg-sky-400/20 cursor-default'
+              : 'bg-white/[0.09] hover:bg-white/[0.13] cursor-pointer'
           }`}
         >
-          <div className="flex items-center gap-2.5">
-            <div
-              className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all ${
-                isBlizzardActive ? 'bg-sky-400/30 text-cyan-200' : 'bg-white/10 text-sky-300'
-              }`}
-            >
-              <Sparkles
-                className={`w-4 h-4 ${isBlizzardActive ? 'animate-spin' : ''}`}
-                style={{ animationDuration: '3s' }}
-              />
-            </div>
-            <div className="text-left">
-              <div className="text-xs font-semibold text-white tracking-tight flex items-center gap-1.5">
-                <span>{isBlizzardActive ? 'Бушует снежная буря!' : 'Запустить метель'}</span>
-                <span className="text-xs">❄️</span>
+          <div className="flex items-center gap-3 min-w-0">
+            <Wind className="w-5 h-5 text-sky-300 shrink-0" />
+            <div className="text-left min-w-0">
+              <div className="text-[14.5px] font-medium text-white leading-tight truncate">
+                {isBlizzardActive ? 'Снежная буря бушует…' : 'Запустить новогоднюю метель'}
               </div>
-              <div className="text-[10px] text-sky-200/70 font-medium">
-                {isBlizzardActive ? 'Новогодний вихрь в пентхаусе' : 'Спиральный вихрь • 4.5 сек'}
+              <div className="text-[12px] text-white/55 mt-0.5 truncate">
+                {isBlizzardActive ? 'Спиральный вихрь в пентхаусе' : 'Снежный вихрь · 4,5 сек'}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            {isBlizzardActive ? (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-400/20 text-cyan-200 border border-cyan-300/40 animate-pulse">
-                АКТИВНО
-              </span>
-            ) : (
-              <div className="flex items-center gap-1 text-sky-300 text-xs font-semibold bg-white/[0.06] py-1 px-2.5 rounded-xl border border-white/10">
-                <span>Вьюга</span>
-                <Wind className="w-3.5 h-3.5" />
-              </div>
-            )}
-          </div>
+          <span className="text-[13.5px] font-medium text-sky-300 shrink-0 ml-2">
+            {isBlizzardActive ? 'Идёт' : 'Запуск'}
+          </span>
         </button>
 
-        <div className="bg-white/[0.08] backdrop-blur-2xl rounded-2xl p-3.5 border border-white/15 shadow-xl space-y-2">
-          <div className="flex items-center gap-1.5 text-xs text-sky-200/80 font-semibold uppercase tracking-wider px-1">
+        {/* Hourly Forecast — Pure Apple Weather Frosted Container (Zero Inner Boxes) */}
+        <section className="bg-white/[0.09] backdrop-blur-2xl rounded-[16px] px-4 py-3">
+          <div className="flex items-center gap-1.5 text-[11.5px] text-white/55 font-medium pb-2.5 border-b border-white/[0.1]">
             <Clock className="w-3.5 h-3.5" />
             <span>Почасовой прогноз</span>
           </div>
 
           <div
-            className="flex items-stretch gap-2.5 overflow-x-auto py-2 px-1 touch-pan-x touch-pan-y"
+            className="flex items-start gap-3 overflow-x-auto pt-3 pb-1 touch-pan-x touch-pan-y"
             style={{ touchAction: 'pan-x pan-y' }}
           >
             {HOURLY_FORECAST.map((item, idx) => (
               <div
                 key={idx}
-                className={`shrink-0 flex flex-col items-center justify-between py-2.5 rounded-xl transition-all ${
-                  item.note ? 'min-w-[96px] px-2.5' : 'min-w-[60px] px-2'
-                } ${
-                  item.highlight
-                    ? 'bg-gradient-to-b from-sky-400/25 to-blue-600/30 border border-sky-300/40 shadow-md'
-                    : 'bg-black/20'
+                className={`shrink-0 flex flex-col items-center justify-start py-1 px-1.5 ${
+                  item.note ? 'min-w-[82px]' : 'min-w-[52px]'
                 }`}
               >
-                <span className="text-[11px] font-medium text-white/70 whitespace-nowrap">
+                <span
+                  className={`text-[12px] font-medium whitespace-nowrap tabular-nums ${
+                    item.highlight ? 'text-amber-200 font-semibold' : 'text-white/80'
+                  }`}
+                >
                   {item.time}
                 </span>
-                <span className="text-xl my-1.5 filter drop-shadow">{item.icon}</span>
-                <span className="text-sm font-semibold text-white">{item.temp}</span>
-                {item.note && (
-                  <span className="text-[9.5px] leading-tight text-amber-300 font-bold whitespace-nowrap mt-1 text-center">
+                <span className="text-[20px] my-2.5 leading-none">{item.icon}</span>
+                <span
+                  className={`text-[15px] font-medium tabular-nums leading-none ${
+                    item.highlight ? 'text-amber-100 font-semibold' : 'text-white'
+                  }`}
+                >
+                  {item.temp}
+                </span>
+                {item.note ? (
+                  <span className="text-[10px] leading-tight text-amber-200/90 font-medium whitespace-nowrap mt-1.5">
                     {item.note}
                   </span>
+                ) : (
+                  <span className="h-[18px]" aria-hidden="true" />
                 )}
               </div>
             ))}
           </div>
-        </div>
+        </section>
 
-        <div className="bg-white/[0.08] backdrop-blur-2xl rounded-2xl p-4 border border-white/15 shadow-xl space-y-3">
-          <div className="flex items-center gap-1.5 text-xs text-sky-200/80 font-semibold uppercase tracking-wider">
+        {/* 10-Day Forecast — Hairline Rows Inside Borderless Glass */}
+        <section className="bg-white/[0.09] backdrop-blur-2xl rounded-[16px] px-4 py-3">
+          <div className="flex items-center gap-1.5 text-[11.5px] text-white/55 font-medium pb-2.5 border-b border-white/[0.1]">
             <Calendar className="w-3.5 h-3.5" />
             <span>Прогноз на 10 дней</span>
           </div>
 
           <div className="divide-y divide-white/[0.08]">
             {TEN_DAY_FORECAST.map((row, idx) => (
-              <div key={idx} className="flex items-center justify-between py-2 text-xs font-medium">
-                <span className="w-16 text-white/80">{row.day}</span>
-                <span className="text-base w-8 text-center">{row.icon}</span>
-                <span className="text-white/50 w-7 text-right font-mono">{row.min}°</span>
+              <div key={idx} className="flex items-center justify-between py-2.5 text-[14px]">
+                <span className="w-16 font-medium text-white">{row.day}</span>
+                <span className="text-[17px] w-8 text-center">{row.icon}</span>
+                <span className="text-white/50 w-8 text-right tabular-nums">{row.min}°</span>
 
-                <div className="flex-1 mx-3 h-1.5 bg-black/40 rounded-full relative overflow-hidden">
+                <div className="flex-1 mx-3 h-1 bg-black/30 rounded-full relative overflow-hidden">
                   <div
-                    className="absolute top-0 bottom-0 rounded-full bg-gradient-to-r from-cyan-400 via-sky-400 to-amber-300"
+                    className="absolute top-0 bottom-0 rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-300"
                     style={{
                       left: `${row.currentMinOffset}%`,
                       right: `${100 - row.currentMaxOffset}%`,
@@ -225,74 +208,82 @@ export const WeatherApp: React.FC<WeatherAppProps> = ({ onBack }) => {
                   />
                   {idx === 0 && (
                     <div
-                      className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-white shadow border border-black/40"
+                      className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-white shadow"
                       style={{ left: `${(row.currentMinOffset + row.currentMaxOffset) / 2}%` }}
                     />
                   )}
                 </div>
 
-                <span className="text-white font-mono w-7 text-left font-semibold">{row.max}°</span>
+                <span className="text-white w-8 text-left font-medium tabular-nums">
+                  {row.max}°
+                </span>
               </div>
             ))}
           </div>
-        </div>
+        </section>
 
-        <div className="grid grid-cols-2 gap-3 pb-8">
-          <div className="bg-white/[0.08] backdrop-blur-2xl rounded-2xl p-3.5 border border-white/15 shadow-lg flex flex-col justify-between">
-            <div className="flex items-center gap-1.5 text-xs text-white/50 uppercase font-semibold">
-              <Droplets className="w-3.5 h-3.5 text-sky-400" />
+        {/* 2x2 Apple Weather Bento Metrics — Zero Borders */}
+        <section className="grid grid-cols-2 gap-3 pb-6">
+          <div className="bg-white/[0.09] backdrop-blur-2xl rounded-[16px] p-3.5 flex flex-col justify-between min-h-[122px]">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-white/55 font-medium">
+              <Droplets className="w-3.5 h-3.5" />
               <span>Влажность</span>
             </div>
-            <div className="my-2">
-              <div className="text-2xl font-bold text-white tracking-tight">88%</div>
-              <div className="text-[11px] text-white/60 mt-1 leading-tight">
-                Точка росы -22° прямо сейчас.
+            <div>
+              <div className="text-[28px] font-light text-white tracking-tight tabular-nums leading-none">
+                88%
+              </div>
+              <div className="text-[12px] text-white/60 mt-1.5 leading-snug">
+                Точка росы −22° прямо сейчас.
               </div>
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-amber-500/20 via-yellow-500/10 to-white/[0.08] backdrop-blur-2xl rounded-2xl p-3.5 border border-amber-400/30 shadow-lg flex flex-col justify-between">
-            <div className="flex items-center gap-1.5 text-xs text-amber-300 uppercase font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+          <div className="bg-white/[0.09] backdrop-blur-2xl rounded-[16px] p-3.5 flex flex-col justify-between min-h-[122px]">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-amber-200/80 font-medium">
+              <Sparkles className="w-3.5 h-3.5" />
               <span>Вероятность чуда</span>
             </div>
-            <div className="my-2">
-              <div className="text-2xl font-extrabold text-amber-300 tracking-tight flex items-center gap-1">
-                <span>100%</span>
-                <span className="text-lg">✨</span>
+            <div>
+              <div className="text-[28px] font-light text-amber-200 tracking-tight tabular-nums leading-none">
+                100%
               </div>
-              <div className="text-[11px] text-amber-100/80 mt-1 leading-tight font-medium">
-                Аномально высокий уровень волшебства!
+              <div className="text-[12px] text-white/65 mt-1.5 leading-snug">
+                Максимальный уровень волшебства.
               </div>
             </div>
           </div>
 
-          <div className="bg-white/[0.08] backdrop-blur-2xl rounded-2xl p-3.5 border border-white/15 shadow-lg flex flex-col justify-between">
-            <div className="flex items-center gap-1.5 text-xs text-white/50 uppercase font-semibold">
-              <Eye className="w-3.5 h-3.5 text-sky-400" />
+          <div className="bg-white/[0.09] backdrop-blur-2xl rounded-[16px] p-3.5 flex flex-col justify-between min-h-[122px]">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-white/55 font-medium">
+              <Eye className="w-3.5 h-3.5" />
               <span>Видимость</span>
             </div>
-            <div className="my-2">
-              <div className="text-2xl font-bold text-white tracking-tight">6 км</div>
-              <div className="text-[11px] text-white/60 mt-1 leading-tight">
+            <div>
+              <div className="text-[28px] font-light text-white tracking-tight tabular-nums leading-none">
+                6 км
+              </div>
+              <div className="text-[12px] text-white/60 mt-1.5 leading-snug">
                 Праздничная снежная метель.
               </div>
             </div>
           </div>
 
-          <div className="bg-white/[0.08] backdrop-blur-2xl rounded-2xl p-3.5 border border-white/15 shadow-lg flex flex-col justify-between">
-            <div className="flex items-center gap-1.5 text-xs text-white/50 uppercase font-semibold">
-              <Wind className="w-3.5 h-3.5 text-sky-400" />
+          <div className="bg-white/[0.09] backdrop-blur-2xl rounded-[16px] p-3.5 flex flex-col justify-between min-h-[122px]">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-white/55 font-medium">
+              <Wind className="w-3.5 h-3.5" />
               <span>Ветер</span>
             </div>
-            <div className="my-2">
-              <div className="text-2xl font-bold text-white tracking-tight">4 м/с</div>
-              <div className="text-[11px] text-white/60 mt-1 leading-tight">
-                С-З • Свежий северный бриз и зимняя метель.
+            <div>
+              <div className="text-[28px] font-light text-white tracking-tight tabular-nums leading-none">
+                4 м/с
+              </div>
+              <div className="text-[12px] text-white/60 mt-1.5 leading-snug">
+                С-З · Свежий северный бриз.
               </div>
             </div>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

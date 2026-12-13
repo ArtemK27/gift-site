@@ -62,39 +62,24 @@ export const GiftSelectionCards: React.FC<GiftSelectionCardsProps> = ({
         onClick={() => onSelectGift('goldapple')}
         style={{
           backgroundImage:
-            'radial-gradient(ellipse 85% 95% at 100% 0%, rgba(196, 255, 0, 0.22) 0%, rgba(196, 255, 0, 0.04) 44%, transparent 72%), linear-gradient(145deg, #141812 0%, #0d0f0c 55%, #090b08 100%)',
-          boxShadow:
-            selectedGift === 'goldapple'
-              ? '0 16px 38px rgba(0,0,0,0.8), 0 0 0 1.5px rgba(196,255,0,0.75), inset 0 1px 0 rgba(196,255,0,0.45)'
-              : '0 16px 36px rgba(0,0,0,0.78), 0 0 0 1px rgba(196,255,0,0.3), inset 0 1px 0 rgba(255,255,255,0.12)',
+            'radial-gradient(ellipse 85% 95% at 100% 0%, rgba(196, 255, 0, 0.16) 0%, transparent 68%), linear-gradient(145deg, #161a14 0%, #10120f 100%)',
         }}
-        className="group relative w-full rounded-[20px] px-5 py-4 text-left overflow-hidden flex flex-col justify-between min-h-[138px] transition-shadow duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c4ff00]"
+        className="group relative w-full rounded-[20px] px-5 py-4 text-left overflow-hidden flex flex-col justify-between min-h-[132px] shadow-[0_12px_30px_rgba(0,0,0,0.55)] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c4ff00] cursor-pointer"
       >
-        {/* Subtle Diagonal Metallic Foil Sheen */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-60 group-hover:opacity-90 transition-opacity duration-300"
-          style={{
-            backgroundImage:
-              'linear-gradient(120deg, transparent 28%, rgba(196,255,0,0.06) 48%, rgba(255,255,255,0.05) 54%, transparent 72%)',
-          }}
-        />
-
-        {/* Top Row: Minimalist Gold Apple Mark & Wordmark */}
         <div className="relative z-10 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <span
-              className="w-10 h-10 rounded-[13px] shrink-0 flex items-center justify-center bg-[#c4ff00]/15 border border-[#c4ff00]/35 text-[#c4ff00]"
+              className="w-10 h-10 rounded-[12px] shrink-0 flex items-center justify-center bg-[#c4ff00]/15 text-[#c4ff00]"
               aria-hidden="true"
             >
               <GoldAppleMark className="w-5 h-5" />
             </span>
 
             <div className="min-w-0">
-              <div className="text-[16px] font-extrabold uppercase tracking-[0.03em] text-white leading-tight">
+              <div className="text-[16px] font-bold tracking-tight text-white leading-tight">
                 Золотое Яблоко
               </div>
-              <div className="text-[12px] text-[#aeb99c] mt-0.5 leading-snug">
+              <div className="text-[12.5px] text-white/55 mt-0.5 leading-snug">
                 Сертификат · Красота и уход
               </div>
             </div>
@@ -102,19 +87,17 @@ export const GiftSelectionCards: React.FC<GiftSelectionCardsProps> = ({
 
           <span
             aria-hidden="true"
-            className="w-8 h-8 rounded-full shrink-0 bg-[#c4ff00] text-[#090b08] flex items-center justify-center shadow-[0_4px_14px_rgba(196,255,0,0.3)] group-hover:scale-105 transition-transform"
+            className="w-8 h-8 rounded-full shrink-0 bg-[#c4ff00] text-[#090b08] flex items-center justify-center group-hover:scale-105 transition-transform"
           >
             <ArrowUpRight className="w-4 h-4 stroke-[2.4]" />
           </span>
         </div>
 
-        {/* Bottom Row: Symmetrical Wallet Footer with Signature Acid-Lime Dot */}
-        <div className="relative z-10 flex items-center justify-between pt-3 mt-3 border-t border-white/10">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono tracking-[0.16em] text-[#b8d46e]/90 uppercase">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#c4ff00] shadow-[0_0_8px_#c4ff00]" />
-            GOLD APPLE · GIFT PASS
+        <div className="relative z-10 flex items-center justify-between pt-3 mt-3 border-t border-white/[0.08]">
+          <span className="text-[11.5px] text-white/45">
+            Подарочный сертификат
           </span>
-          <span className="text-[12px] font-semibold text-[#c4ff00] tracking-tight">
+          <span className="text-[13px] font-semibold text-[#c4ff00]">
             Выбрать
           </span>
         </div>
@@ -130,39 +113,24 @@ export const GiftSelectionCards: React.FC<GiftSelectionCardsProps> = ({
         onClick={() => onSelectGift('ozon')}
         style={{
           backgroundImage:
-            'radial-gradient(ellipse 75% 95% at 100% 100%, rgba(249, 17, 85, 0.34) 0%, rgba(249, 17, 85, 0.06) 46%, transparent 72%), linear-gradient(135deg, #005bff 0%, #0d2e84 48%, #071436 100%)',
-          boxShadow:
-            selectedGift === 'ozon'
-              ? '0 16px 38px rgba(0,0,0,0.8), 0 0 0 1.5px rgba(249,17,85,0.85), inset 0 1px 0 rgba(255,255,255,0.35)'
-              : '0 16px 36px rgba(0,0,0,0.78), 0 0 0 1px rgba(96,165,250,0.34), inset 0 1px 0 rgba(255,255,255,0.28)',
+            'radial-gradient(ellipse 75% 95% at 100% 100%, rgba(249, 17, 85, 0.28) 0%, transparent 68%), linear-gradient(135deg, #005bff 0%, #0e2c7a 55%, #09173b 100%)',
         }}
-        className="group relative w-full rounded-[20px] px-5 py-4 text-left overflow-hidden flex flex-col justify-between min-h-[138px] transition-shadow duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f91155]"
+        className="group relative w-full rounded-[20px] px-5 py-4 text-left overflow-hidden flex flex-col justify-between min-h-[132px] shadow-[0_12px_30px_rgba(0,0,0,0.55)] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f91155] cursor-pointer"
       >
-        {/* Specular Glass Top Sheen */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-70 group-hover:opacity-95 transition-opacity duration-300"
-          style={{
-            backgroundImage:
-              'linear-gradient(125deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 34%, transparent 60%)',
-          }}
-        />
-
-        {/* Top Row: Bold OZON Wordmark & Signature Magenta Accent */}
         <div className="relative z-10 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <span
-              className="w-10 h-10 rounded-[13px] shrink-0 flex items-center justify-center bg-white/15 border border-white/25 backdrop-blur-sm"
+              className="w-10 h-10 rounded-[12px] shrink-0 flex items-center justify-center bg-white/15"
               aria-hidden="true"
             >
               <OzonMark className="w-5 h-5" />
             </span>
 
             <div className="min-w-0">
-              <div className="text-[18px] font-black uppercase tracking-[0.08em] text-white leading-none">
+              <div className="text-[17px] font-bold tracking-[0.04em] text-white leading-tight">
                 OZON
               </div>
-              <div className="text-[12px] text-blue-100/85 mt-1 leading-snug">
+              <div className="text-[12.5px] text-white/75 mt-0.5 leading-snug">
                 Сертификат · На любые желания
               </div>
             </div>
@@ -170,19 +138,17 @@ export const GiftSelectionCards: React.FC<GiftSelectionCardsProps> = ({
 
           <span
             aria-hidden="true"
-            className="w-8 h-8 rounded-full shrink-0 bg-white text-[#071436] flex items-center justify-center shadow-[0_4px_14px_rgba(0,0,0,0.3)] group-hover:scale-105 transition-transform"
+            className="w-8 h-8 rounded-full shrink-0 bg-white text-[#09173b] flex items-center justify-center group-hover:scale-105 transition-transform"
           >
             <ArrowUpRight className="w-4 h-4 stroke-[2.4]" />
           </span>
         </div>
 
-        {/* Bottom Row: Symmetrical Wallet Footer with Signature Magenta Dot */}
-        <div className="relative z-10 flex items-center justify-between pt-3 mt-3 border-t border-white/15">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono tracking-[0.16em] text-blue-100/85 uppercase">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#f91155] shadow-[0_0_8px_#f91155]" />
-            OZON · GIFT PASS
+        <div className="relative z-10 flex items-center justify-between pt-3 mt-3 border-t border-white/[0.12]">
+          <span className="text-[11.5px] text-white/65">
+            Подарочный сертификат
           </span>
-          <span className="text-[12px] font-semibold text-white tracking-tight">
+          <span className="text-[13px] font-semibold text-white">
             Выбрать
           </span>
         </div>

@@ -1,40 +1,103 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, Heart, X, Layers, Sparkles, Lock, ImagePlus } from 'lucide-react';
+import { ChevronLeft, Heart } from 'lucide-react';
 import { GalleryItem } from '../../../types';
-import { vibrate, playTapSound, playUnlockSound } from '../../../utils/haptics';
-import { GALLERY_ITEMS } from './galleryData';
+import { vibrate, playTapSound } from '../../../utils/haptics';
+import {
+  DEFAULT_GALLERY_FAVORITES,
+  GALLERY_FAVORITES_STORAGE_KEY,
+  GALLERY_ITEMS,
+  REAL_GALLERY_PHOTOS,
+} from './galleryData';
 import { PhotoViewerModal } from './PhotoViewerModal';
 
 interface GalleryAppProps {
   onBack: () => void;
 }
 
-export const GalleryApp: React.FC<GalleryAppProps> = ({ onBack }) => {
-  const [selectedItem, setSelectedItem] = useState<GalleryItem | null>(null);
-  const [showInfo, setShowInfo] = useState(false);
-  const [isFavorited, setIsFavorited] = useState<Record<string, boolean>>({
-    'g-1': true,
-    'g-2': true,
-  });
-  const [knockCount, setKnockCount] = useState(0);
-  const [activeTab, setActiveTab] = useState<'all' | 'days' | 'months'>('all');
-  const [bottomTab, setBottomTab] = useState<'library' | 'foryou' | 'favorites'>('library');
+function loadStoredFavorites(): Record<string, boolean> {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return DEFAULT_GALLERY_FAVORITES;
+  }
+  try {
+    const raw = window.localStorage.getItem(GALLERY_FAVORITES_STORAGE_KEY);
+    if (!raw) return DEFAULT_GALLERY_FAVORITES;
+    const parsed = JSON.parse(raw);
+    return typeof parsed === 'object' && parsed !== null ? parsed : DEFAULT_GALLERY_FAVORITES;
+  } catch {
+    return DEFAULT_GALLERY_FAVORITES;
+  }
+}
 
-  const visibleItems =
-    bottomTab === 'favorites'
-      ? GALLERY_ITEMS.filter((item) => Boolean(isFavorited[item.id]))
-      : GALLERY_ITEMS;
+export const GalleryApp: React.FC<GalleryAppProps> = ({ onBack }) => {
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [showInfo, setShowInfo] = useState(false);
+  const [isFavorited, setIsFavorited] = useState<Record<string, boolean>>(loadStoredFavorites);
+  const [knockCount, setKnockCount] = useState(0);
+  const [filterMode, setFilterMode] = useState<'all' | 'favorites'>('all');
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(GALLERY_FAVORITES_STORAGE_KEY, JSON.stringify(isFavorited));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isFavorited]);
+
+  useEffect(() => {
+    const handleReset = () => {
+      setIsFavorited(DEFAULT_GALLERY_FAVORITES);
+      setKnockCount(0);
+      try {
+        window.localStorage.removeItem(GALLERY_FAVORITES_STORAGE_KEY);
+      } catch {
+        // Ignore
+      }
+    };
+    window.addEventListener('ios18_quest_reset', handleReset);
+    return () => window.removeEventListener('ios18_quest_reset', handleReset);
+  }, []);
+
+  const favoriteCount = useMemo(
+    () => REAL_GALLERY_PHOTOS.filter((item) => Boolean(isFavorited[item.id])).length,
+    [isFavorited]
+  );
+
+  const visibleItems = useMemo(
+    () =>
+      filterMode === 'favorites'
+        ? REAL_GALLERY_PHOTOS.filter((item) => Boolean(isFavorited[item.id]))
+        : GALLERY_ITEMS,
+    [filterMode, isFavorited]
+  );
+
+  const viewerPhotos = useMemo(
+    () =>
+      filterMode === 'favorites'
+        ? REAL_GALLERY_PHOTOS.filter((item) => Boolean(isFavorited[item.id]))
+        : REAL_GALLERY_PHOTOS,
+    [filterMode, isFavorited]
+  );
+
+  const selectedItem = useMemo(
+    () => GALLERY_ITEMS.find((i) => i.id === selectedItemId) ?? null,
+    [selectedItemId]
+  );
+
+  const selectedPhotoIndex = useMemo(() => {
+    if (!selectedItem || selectedItem.isEasterEgg) return -1;
+    return viewerPhotos.findIndex((p) => p.id === selectedItem.id);
+  }, [selectedItem, viewerPhotos]);
 
   const handleOpenPhoto = (item: GalleryItem) => {
     vibrate(20);
     playTapSound(520, 0.04);
-    setSelectedItem(item);
+    setSelectedItemId(item.id);
   };
 
   const closeViewer = () => {
     vibrate(15);
-    setSelectedItem(null);
+    setSelectedItemId(null);
     setShowInfo(false);
     setKnockCount(0);
   };
@@ -47,18 +110,20 @@ export const GalleryApp: React.FC<GalleryAppProps> = ({ onBack }) => {
   };
 
   const handleDoorKnock = () => {
-    vibrate([35, 45, 35]);
-    playTapSound(240, 0.06);
-    setKnockCount((prev) => {
-      const next = prev + 1;
-      if (next === 3) playUnlockSound();
-      return next;
-    });
+    setKnockCount((prev) => Math.min(3, prev + 1));
+  };
+
+  const handleResetDoor = () => {
+    setKnockCount(0);
   };
 
   return (
-    <div className="relative w-full h-full flex flex-col bg-[#000000] text-white select-none z-30 overflow-hidden font-sans">
-      <div className="flex items-center justify-between px-4 pt-3 pb-2 bg-black/80 backdrop-blur-xl border-b border-white/10 z-20">
+    <div
+      data-testid="gallery-app"
+      className="relative w-full h-full flex flex-col bg-[#000000] text-white select-none z-30 overflow-hidden font-sans"
+    >
+      {/* Clean iOS Photos Navigation Bar */}
+      <header className="shrink-0 flex items-center justify-between px-4 h-[46px] bg-black/85 backdrop-blur-xl border-b border-white/[0.08] z-20">
         <button
           type="button"
           onClick={() => {
@@ -67,201 +132,177 @@ export const GalleryApp: React.FC<GalleryAppProps> = ({ onBack }) => {
             onBack();
           }}
           aria-label="Закрыть галерею"
-          className="flex items-center gap-0.5 text-[#007aff] text-base font-normal active:opacity-60"
+          className="flex items-center gap-0.5 text-[#0a84ff] text-[15px] font-normal active:opacity-55 -ml-1.5 cursor-pointer"
         >
-          <ChevronLeft className="w-6 h-6 -ml-1 stroke-[2.2]" />
-          <span>Альбомы</span>
+          <ChevronLeft className="w-5 h-5 stroke-[2.3]" />
+          <span>Домой</span>
         </button>
 
-        <span className="text-sm font-bold tracking-tight">Новогодний Альбом 2027</span>
+        <span className="text-[15px] font-semibold tracking-tight">Фото</span>
 
-        <div className="flex items-center gap-2">
+        <span className="text-[12.5px] text-white/45 tabular-nums w-[62px] text-right">
+          {filterMode === 'favorites' ? `${favoriteCount} избр.` : `${REAL_GALLERY_PHOTOS.length} фото`}
+        </span>
+      </header>
+
+      {/* Native iOS Segmented Filter Control */}
+      <div className="shrink-0 flex justify-center py-2.5 px-4 bg-black">
+        <div className="grid grid-cols-2 w-full max-w-[260px] p-[2px] rounded-[10px] bg-[#1c1c1e] text-[13px] font-medium text-white/60">
           <button
             type="button"
+            data-testid="gallery-filter-all"
             onClick={() => {
               vibrate(10);
-              playTapSound(500, 0.03);
+              playTapSound(480, 0.03);
+              setFilterMode('all');
             }}
-            className="text-[#007aff] text-sm font-medium active:opacity-60"
+            className={`py-1.5 px-3 rounded-[8px] transition-colors cursor-pointer ${
+              filterMode === 'all' ? 'bg-[#3a3a3c] text-white' : 'hover:text-white/85'
+            }`}
           >
-            Выбрать
+            Все фото
           </button>
+
           <button
             type="button"
+            data-testid="gallery-filter-favorites"
             onClick={() => {
-              vibrate(15);
-              playTapSound(400, 0.04);
-              onBack();
+              vibrate(10);
+              playTapSound(540, 0.03);
+              setFilterMode('favorites');
             }}
-            aria-label="Закрыть фото"
-            className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center text-white/80 transition-all ml-1"
-            title="Закрыть приложение"
+            className={`py-1.5 px-3 rounded-[8px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+              filterMode === 'favorites' ? 'bg-[#3a3a3c] text-white' : 'hover:text-white/85'
+            }`}
           >
-            <X className="w-4 h-4" />
+            <Heart
+              className={`w-3.5 h-3.5 ${
+                filterMode === 'favorites' ? 'text-[#ff453a] fill-[#ff453a]' : 'text-white/50'
+              }`}
+            />
+            <span>Избранное</span>
           </button>
         </div>
       </div>
 
-      <div className="flex justify-center py-2 px-4 bg-black/60 border-b border-white/5">
-        <div className="flex items-center p-0.5 rounded-[12px] bg-[#1c1c1e] text-[11px] font-semibold text-white/60">
-          {(['all', 'days', 'months'] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => {
-                vibrate(10);
-                setActiveTab(tab);
-              }}
-              className={`px-3 py-1 rounded-[10px] transition-all ${
-                activeTab === tab ? 'bg-[#2c2c2e] text-white shadow-sm' : 'hover:text-white/80'
-              }`}
+      {/* Borderless Apple Photos Grid */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 pt-1 pb-10 space-y-3 overscroll-contain touch-pan-y">
+        <div className="px-1 flex items-baseline justify-between">
+          <div>
+            <h2 className="text-[20px] font-bold tracking-[-0.02em] text-white">
+              {filterMode === 'favorites' ? 'Избранное' : '31 декабря 2026'}
+            </h2>
+            <p className="text-[12.5px] text-white/45">Медиатека Игоря</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2" data-testid="gallery-grid">
+          {visibleItems.map((item) => (
+            <motion.div
+              key={item.id}
+              data-testid={`gallery-card-${item.id}`}
+              whileTap={{ scale: 0.97 }}
+              onClick={() => handleOpenPhoto(item)}
+              className="relative aspect-[3/4] rounded-[14px] overflow-hidden cursor-pointer group bg-[#1c1c1e]"
             >
-              {tab === 'all' ? 'Все фото' : tab === 'days' ? 'Дни' : 'Месяцы'}
-            </button>
+              {item.isEasterEgg ? (
+                /* Clean atmospheric mini doorway tile — zero neon borders */
+                <div
+                  className="w-full h-full flex flex-col items-center justify-end p-4 text-center relative"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse 85% 45% at 50% 92%, rgba(245, 178, 82, 0.35) 0%, rgba(28, 22, 18, 0.95) 55%, #111114 100%)',
+                  }}
+                >
+                  {/* Minimalist dark door silhouette with warm crack */}
+                  <div className="relative w-[56%] h-[58%] mb-auto mt-3 rounded-t-[10px] bg-gradient-to-b from-[#23201e] to-[#121111] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] flex items-center justify-end pr-2.5">
+                    <span className="w-2.5 h-[3px] rounded-full bg-[#dfbe7e]/85" />
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 inset-x-1 h-[2.5px] rounded-full bg-[#ffe4a8] shadow-[0_0_12px_rgba(255,210,120,0.9)]"
+                    />
+                  </div>
+                  <span className="text-[13px] font-semibold tracking-[0.12em] text-[#f0d192]">
+                    КТО ТАМ?
+                  </span>
+                  <span className="text-[11px] text-white/45 mt-0.5">
+                    Архив 2026
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
+
+                  <button
+                    type="button"
+                    data-testid={`gallery-fav-btn-${item.id}`}
+                    onClick={(e) => toggleFavorite(item.id, e)}
+                    aria-label={
+                      isFavorited[item.id] ? 'Убрать из избранного' : 'Добавить в избранное'
+                    }
+                    className="absolute top-2 right-2 p-1.5 rounded-full bg-black/35 backdrop-blur-md text-white active:scale-90 transition-transform cursor-pointer"
+                  >
+                    <Heart
+                      className={`w-3.5 h-3.5 ${
+                        isFavorited[item.id] ? 'text-[#ff453a] fill-[#ff453a]' : 'text-white/80'
+                      }`}
+                    />
+                  </button>
+
+                  <div className="absolute bottom-2.5 left-2.5 right-2.5">
+                    <p className="text-[12px] font-semibold text-white truncate drop-shadow-sm">
+                      {item.title}
+                    </p>
+                  </div>
+                </>
+              )}
+            </motion.div>
           ))}
         </div>
-      </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4 overscroll-contain touch-pan-y">
-        <div>
-          <div className="flex items-baseline justify-between mb-1">
-            <h2 className="text-lg font-bold tracking-tight text-white">31 декабря 2026</h2>
-            <span className="text-[11px] text-white/40 font-mono">Новогодняя Ночь</span>
-          </div>
-          <p className="text-xs text-white/50 mb-3">
-            Архив Игоря • VIP 2027
-          </p>
-
-          <div className="grid grid-cols-2 gap-3">
-            {visibleItems.map((item) => (
-              <motion.div
-                key={item.id}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handleOpenPhoto(item)}
-                className={`relative aspect-[3/4] rounded-[20px] overflow-hidden shadow-lg cursor-pointer group ${
-                  item.isPlaceholder
-                    ? 'bg-gradient-to-br from-[#161925] via-[#10121a] to-[#0a0b10] border border-dashed border-white/20 hover:border-sky-400/45'
-                    : 'bg-[#1c1c1e] border border-white/10'
-                }`}
-              >
-                {item.isEasterEgg ? (
-                  <div className="w-full h-full bg-gradient-to-br from-zinc-900 via-black to-zinc-950 flex flex-col items-center justify-center p-4 text-center relative">
-                    <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-2 shadow-[0_0_20px_rgba(245,158,11,0.25)]">
-                      <Lock className="w-6 h-6 animate-pulse" />
-                    </div>
-                    <span className="text-xs font-bold text-amber-300 font-mono">КТО ТАМ?</span>
-                    <span className="text-[9px] text-white/40 mt-1 uppercase tracking-wider">
-                      Скрытый архив
-                    </span>
-                  </div>
-                ) : item.isPlaceholder ? (
-                  <div className="w-full h-full flex flex-col justify-between p-3 text-left relative">
-                    <div className="flex items-center justify-between">
-                      <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[9px] font-mono text-sky-300/90 border border-white/10">
-                        {item.tag}
-                      </span>
-                      <span className="w-7 h-7 rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center text-zinc-400 group-hover:text-sky-300 transition-colors">
-                        <ImagePlus className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-
-                    <div className="my-auto py-2">
-                      <p className="text-[11px] font-semibold text-white/90 mb-1.5 leading-tight">
-                        {item.title}
-                      </p>
-                      <p className="text-[10.5px] leading-snug text-zinc-400 line-clamp-5">
-                        «{item.placeholderHint}»
-                      </p>
-                    </div>
-
-                    <div className="text-[9px] font-mono text-zinc-500 uppercase tracking-wider">
-                      Нажми, чтобы посмотреть
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20 pointer-events-none" />
-                    <button
-                      type="button"
-                      onClick={(e) => toggleFavorite(item.id, e)}
-                      aria-label="Добавить в избранное"
-                      className="absolute top-2 right-2 p-1.5 rounded-full bg-black/40 backdrop-blur-md text-white hover:scale-110 active:scale-95 transition-transform"
-                    >
-                      <Heart
-                        className={`w-3.5 h-3.5 ${
-                          isFavorited[item.id] ? 'text-rose-500 fill-rose-500' : 'text-white/70'
-                        }`}
-                      />
-                    </button>
-                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md text-[9px] font-mono text-white/80 border border-white/10">
-                      {item.tag}
-                    </div>
-                    <div className="absolute bottom-2.5 left-2.5 right-2.5">
-                      <p className="text-[11px] font-bold text-white truncate">{item.title}</p>
-                      <p className="text-[9px] text-white/60 truncate">{item.subtitle}</p>
-                    </div>
-                  </>
-                )}
-              </motion.div>
-            ))}
-          </div>
-
-          {visibleItems.length === 0 && (
-            <p className="py-10 text-center text-xs text-white/50">В избранном пока нет фото</p>
-          )}
-        </div>
-      </div>
-
-      <div className="px-6 pt-2 pb-6 bg-black/85 backdrop-blur-2xl border-t border-white/10 flex items-center justify-around text-xs text-white/50 z-20">
-        {(
-          [
-            { id: 'library', label: 'Медиатека', icon: Layers },
-            { id: 'foryou', label: 'Для вас', icon: Sparkles },
-            { id: 'favorites', label: 'Избранное', icon: Heart },
-          ] as const
-        ).map((tab) => {
-          const IconComp = tab.icon;
-          const active = bottomTab === tab.id;
-          return (
+        {visibleItems.length === 0 && (
+          <div className="py-12 text-center space-y-2">
+            <Heart className="w-8 h-8 text-white/20 mx-auto" />
+            <p className="text-[13px] text-white/45">В избранном пока нет фото</p>
             <button
-              key={tab.id}
               type="button"
-              onClick={() => {
-                vibrate(10);
-                setBottomTab(tab.id);
-              }}
-              className={`flex flex-col items-center cursor-pointer transition-colors ${
-                active ? 'text-[#007aff]' : 'hover:text-white/80'
-              }`}
+              onClick={() => setFilterMode('all')}
+              className="text-[14px] font-medium text-[#0a84ff] cursor-pointer"
             >
-              <IconComp className="w-5 h-5 stroke-[2.2]" />
-              <span className="text-[10px] font-medium mt-0.5">{tab.label}</span>
+              Показать все фото
             </button>
-          );
-        })}
+          </div>
+        )}
       </div>
 
       <AnimatePresence>
         {selectedItem && (
           <PhotoViewerModal
             item={selectedItem}
+            photos={viewerPhotos}
+            currentIndex={selectedPhotoIndex}
             isFavorited={Boolean(isFavorited[selectedItem.id])}
             showInfo={showInfo}
             knockCount={knockCount}
             onClose={closeViewer}
+            onSelectIndex={(nextIndex) => {
+              const target = viewerPhotos[nextIndex];
+              if (target) setSelectedItemId(target.id);
+            }}
             onToggleFavorite={(e) => toggleFavorite(selectedItem.id, e)}
             onToggleInfo={() => {
               vibrate(15);
               setShowInfo((prev) => !prev);
             }}
             onDoorKnock={handleDoorKnock}
+            onResetDoor={handleResetDoor}
           />
         )}
       </AnimatePresence>

@@ -45,7 +45,7 @@ export const ChatListView: React.FC<ChatListViewProps> = ({
         onOpenStory={onOpenStory}
       />
 
-      <label className="mx-4 mt-3 mb-2 flex items-center gap-2 h-10 px-3.5 rounded-2xl bg-white/[0.07] border border-white/[0.08] focus-within:border-sky-500/50 focus-within:bg-white/[0.1] text-zinc-400 transition-colors">
+      <label className="mx-4 mt-3 mb-2 flex items-center gap-2 h-9 px-3 rounded-[10px] bg-[#1c1c1e] text-zinc-400 transition-colors">
         <Search size={17} className="shrink-0 text-zinc-400" />
         <span className="sr-only">Поиск чатов</span>
         <input
@@ -80,6 +80,8 @@ export const ChatListView: React.FC<ChatListViewProps> = ({
             ? ''
             : last?.isMe
             ? 'Вы: '
+            : last?.isLocationMap
+            ? '📍 Геолокация · '
             : last?.isVoiceNote
             ? '🎤 Голосовое · '
             : last?.isSticker
@@ -178,7 +180,7 @@ export const ChatListView: React.FC<ChatListViewProps> = ({
                       <span
                         data-testid={`unread-dot-${item.id}`}
                         title={`Непрочитанных сообщений: ${threadUnreadCount}`}
-                        className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#3b82f6] text-white text-[11px] font-bold grid place-items-center shadow-[0_0_10px_rgba(59,130,246,0.75)] shrink-0 tabular-nums"
+                        className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#0a84ff] text-white text-[11px] font-semibold grid place-items-center shrink-0 tabular-nums"
                       >
                         {threadUnreadCount}
                       </span>

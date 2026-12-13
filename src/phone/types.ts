@@ -9,7 +9,7 @@ export type AppId =
   | 'clock'
   | 'weather'
   | 'minesweeper'
-  | 'console'
+  | 'hermes'
   | null;
 
 export interface PhoneExperienceProps {
@@ -48,6 +48,9 @@ export interface ChatMessage {
   voiceDuration?: string;
   voiceTranscript?: string;
   voiceBars?: number[];
+  isLocationMap?: boolean;
+  locationTitle?: string;
+  locationSubtitle?: string;
 }
 
 export interface NoteItem {

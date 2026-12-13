@@ -1,60 +1,37 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  ChevronLeft,
-  Pin,
-  Search,
-  Mic,
-  MoreHorizontal,
-  Share,
-  CheckSquare,
-  Camera,
-  PenTool,
-  SquarePen,
-  AlertTriangle,
-  X,
-} from 'lucide-react';
+import { ChevronLeft, Pin, Search, AlertTriangle, X } from 'lucide-react';
 import { vibrate, playTapSound, playUnlockSound } from '../../../utils/haptics';
 import { useSettings } from '../../../context/SettingsContext';
 import {
+  BagInventoryItem,
   BudgetChecklistItem,
+  DEFAULT_BAG_ITEMS,
   DEFAULT_BUDGET_ITEMS,
   LYRIC_SLOTS,
+  NOTES_BAGS_STORAGE_KEY,
   NOTES_BUDGET_STORAGE_KEY,
   NOTES_LYRICS_STORAGE_KEY,
 } from './notesData';
 import { RootNoteView } from './RootNoteView';
 import { BudgetNoteView } from './BudgetNoteView';
 import { LyricsNoteView } from './LyricsNoteView';
+import { BagsNoteView } from './BagsNoteView';
 
 export interface NotesAppProps {
   onBack: () => void;
-  initialNoteId?: string | null;
-  onClearInitialNote?: () => void;
 }
 
-export const NotesApp: React.FC<NotesAppProps> = ({
-  onBack,
-  initialNoteId = null,
-  onClearInitialNote,
-}) => {
+export const NotesApp: React.FC<NotesAppProps> = ({ onBack }) => {
   const { questProgress, unlockQuestStep } = useSettings();
-  const [activeNoteId, setActiveNoteId] = useState<string | null>(initialNoteId);
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [spoilerSparks, setSpoilerSparks] = useState<number[]>([]);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sparkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const isRootDecrypted = Boolean(questProgress.rootNoteDecrypted);
   const isSecondDigitRevealed = Boolean(questProgress.notesUnlocked);
-
-  useEffect(() => {
-    if (initialNoteId) {
-      setActiveNoteId(initialNoteId);
-      onClearInitialNote?.();
-    }
-  }, [initialNoteId, onClearInitialNote]);
 
   useEffect(() => {
     return () => {
@@ -62,6 +39,16 @@ export const NotesApp: React.FC<NotesAppProps> = ({
       if (sparkTimerRef.current !== null) clearTimeout(sparkTimerRef.current);
     };
   }, []);
+
+  const [bagItems, setBagItems] = useState<BagInventoryItem[]>(() => {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        const raw = window.localStorage.getItem(NOTES_BAGS_STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+    }
+    return DEFAULT_BAG_ITEMS;
+  });
 
   const [budgetItems, setBudgetItems] = useState<BudgetChecklistItem[]>(() => {
     if (typeof window !== 'undefined' && window.localStorage) {
@@ -85,6 +72,12 @@ export const NotesApp: React.FC<NotesAppProps> = ({
 
   useEffect(() => {
     try {
+      window.localStorage.setItem(NOTES_BAGS_STORAGE_KEY, JSON.stringify(bagItems));
+    } catch {}
+  }, [bagItems]);
+
+  useEffect(() => {
+    try {
       window.localStorage.setItem(NOTES_BUDGET_STORAGE_KEY, JSON.stringify(budgetItems));
     } catch {}
   }, [budgetItems]);
@@ -97,9 +90,11 @@ export const NotesApp: React.FC<NotesAppProps> = ({
 
   useEffect(() => {
     const onReset = () => {
+      setBagItems(DEFAULT_BAG_ITEMS);
       setBudgetItems(DEFAULT_BUDGET_ITEMS);
       setLyricIndices([0, 0, 0]);
       try {
+        window.localStorage.removeItem(NOTES_BAGS_STORAGE_KEY);
         window.localStorage.removeItem(NOTES_BUDGET_STORAGE_KEY);
         window.localStorage.removeItem(NOTES_LYRICS_STORAGE_KEY);
       } catch {}
@@ -114,6 +109,14 @@ export const NotesApp: React.FC<NotesAppProps> = ({
     toastTimerRef.current = setTimeout(() => {
       setToastMessage(null);
     }, 2300);
+  };
+
+  const handleToggleBagItem = (item: BagInventoryItem) => {
+    vibrate(18);
+    playTapSound(640, 0.04);
+    setBagItems((prev) =>
+      prev.map((entry) => (entry.id === item.id ? { ...entry, packed: !entry.packed } : entry))
+    );
   };
 
   const handleToggleBudgetItem = (item: BudgetChecklistItem) => {
@@ -152,26 +155,31 @@ export const NotesApp: React.FC<NotesAppProps> = ({
 
   const notesList = [
     {
-      id: 'note-root' as const,
-      title: '🔐 ПАРОЛИ И ДОСТУПЫ НА 31.12 (ROOT)',
+      id: 'note-bags' as const,
+      title: '👜 Список сумок Игоря (НЕ ТРОГАТЬ!!)',
       date: '31.12.26',
-      excerpt: isRootDecrypted
-        ? 'Wi-Fi пентхауса: VIP_Birkin_5G • Шпаргалка по VIP-Сейфу...'
-        : 'Файл зашифрован протоколом SSH. Требуется дешифратор Консоли (>_)...',
+      excerpt: 'Birkin 30 Crocodile из Парижа, Kelly 25 Himalaya, запас валерьянки...',
       pinned: true,
     },
     {
       id: 'note-budget' as const,
-      title: '💸 Смета и закупки на НГ (Общак)',
+      title: '💸 Смета НГ 2027 (Общак)',
       date: '31.12.26',
-      excerpt: 'Аренда пентхауса, игристое и икра в Hermes, концертный звук, бенгальские огни...',
+      excerpt: 'Пентхаус, икра в тарелках Hermès, концертный звук, бенгальские огни...',
       pinned: false,
     },
     {
       id: 'note-lyrics' as const,
-      title: '🦇 Черновик трека (Kai Angel & 9mice — НЕ СЛИВАТЬ)',
+      title: '🦇 Черновик трека (Kai Angel × madk1d)',
       date: '31.12.26',
       excerpt: `${LYRIC_SLOTS[0][lyricIndices[0]]} • ${LYRIC_SLOTS[1][lyricIndices[1]]}...`,
+      pinned: false,
+    },
+    {
+      id: 'note-root' as const,
+      title: '🔐 Wi-Fi и шпаргалка пентхауса',
+      date: '31.12.26',
+      excerpt: 'Wi-Fi: VIP_Birkin_5G • Домофон 2027# • Шпаргалка по VIP-Сейфу...',
       pinned: false,
     },
   ];
@@ -190,8 +198,11 @@ export const NotesApp: React.FC<NotesAppProps> = ({
   const activeNote = notesList.find((n) => n.id === activeNoteId);
 
   return (
-    <div className="relative w-full h-full flex flex-col bg-black text-white select-none z-30 overflow-hidden font-sans">
-      <div className="flex items-center justify-between px-4 pt-3 pb-2 bg-black z-20">
+    <div
+      data-testid="notes-app"
+      className="relative w-full h-full flex flex-col bg-black text-white select-none z-30 overflow-hidden font-sans"
+    >
+      <header className="shrink-0 flex items-center justify-between px-4 h-[46px] bg-black/90 backdrop-blur-xl border-b border-white/[0.08] z-20">
         <button
           type="button"
           onClick={() => {
@@ -204,41 +215,18 @@ export const NotesApp: React.FC<NotesAppProps> = ({
             }
           }}
           aria-label="Назад к списку"
-          className="flex items-center gap-0.5 text-[#eab308] text-[17px] font-normal active:opacity-60 transition-opacity cursor-pointer"
+          className="flex items-center gap-0.5 text-[#ffd60a] text-[15px] font-normal active:opacity-55 transition-opacity -ml-1.5 cursor-pointer"
         >
-          <ChevronLeft className="w-6 h-6 -ml-1.5 stroke-[2.2]" />
-          <span>Заметки</span>
+          <ChevronLeft className="w-5 h-5 stroke-[2.3]" />
+          <span>{activeNoteId ? 'Заметки' : 'Домой'}</span>
         </button>
 
-        <div className="flex items-center gap-4 text-[#eab308]">
-          {activeNote && (
-            <button
-              type="button"
-              onClick={() => {
-                vibrate(12);
-                playTapSound(520, 0.03);
-              }}
-              className="p-0.5 active:opacity-60 cursor-pointer"
-              aria-label="Поделиться"
-            >
-              <Share className="w-[21px] h-[21px]" />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              vibrate(12);
-              playTapSound(520, 0.03);
-            }}
-            className="p-0.5 active:opacity-60 cursor-pointer"
-            aria-label="Еще"
-          >
-            <MoreHorizontal className="w-[22px] h-[22px]" />
-          </button>
-        </div>
-      </div>
+        <span className="text-[12.5px] text-white/40 tabular-nums">
+          {activeNote ? 'Сохранено' : `${filteredNotes.length} заметки`}
+        </span>
+      </header>
 
-      <div className="flex-1 overflow-y-auto px-4 pt-1 pb-6 bg-black overscroll-contain touch-pan-y">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-2 pb-8 bg-black overscroll-contain touch-pan-y">
         <AnimatePresence mode="wait">
           {!activeNote ? (
             <motion.div
@@ -249,10 +237,11 @@ export const NotesApp: React.FC<NotesAppProps> = ({
               transition={{ duration: 0.18 }}
               className="space-y-4"
             >
-              <div className="pt-1">
-                <h1 className="text-[32px] font-bold tracking-tight text-white leading-tight">
+              <div>
+                <h1 className="text-[28px] font-bold tracking-tight text-white leading-tight">
                   Заметки
                 </h1>
+                <p className="text-xs text-zinc-500 mt-0.5">iPhone Игоря Синяка • iCloud</p>
               </div>
 
               <label className="flex items-center justify-between px-3 py-2 rounded-[10px] bg-[#1c1c1e] text-zinc-400 text-sm gap-2">
@@ -260,28 +249,26 @@ export const NotesApp: React.FC<NotesAppProps> = ({
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Поиск"
-                  className="w-full bg-transparent text-[15px] text-white placeholder:text-zinc-500 outline-none"
+                  placeholder="Поиск по заметкам"
+                  className="w-full bg-transparent text-[14.5px] text-white placeholder:text-zinc-500 outline-none"
                 />
-                {searchQuery ? (
+                {searchQuery && (
                   <button
                     type="button"
                     aria-label="Очистить поиск"
                     onClick={() => setSearchQuery('')}
-                    className="text-zinc-400 hover:text-white"
+                    className="text-zinc-400 hover:text-white cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
-                ) : (
-                  <Mic className="w-4 h-4 text-zinc-500 shrink-0" />
                 )}
               </label>
 
               {pinnedNotes.length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="flex items-center gap-1.5 px-1 text-[13px] font-semibold text-zinc-400">
+                  <div className="flex items-center gap-1.5 px-1 text-[12.5px] font-semibold text-zinc-400">
                     <Pin className="w-3.5 h-3.5 text-[#eab308]" />
-                    <span>Закрепленные</span>
+                    <span>Закреплённые</span>
                   </div>
 
                   <div className="rounded-[12px] bg-[#1c1c1e] overflow-hidden">
@@ -296,10 +283,10 @@ export const NotesApp: React.FC<NotesAppProps> = ({
                         }}
                         className="px-4 py-3 active:bg-white/[0.08] cursor-pointer transition-colors"
                       >
-                        <h3 className="text-[15px] font-semibold text-white truncate">
+                        <h3 className="text-[14.5px] font-semibold text-white truncate">
                           {note.title}
                         </h3>
-                        <div className="flex items-center gap-2 text-[13px] mt-0.5">
+                        <div className="flex items-center gap-2 text-[12.5px] mt-0.5">
                           <span className="text-zinc-400 shrink-0">{note.date}</span>
                           <span className="truncate text-zinc-500">{note.excerpt}</span>
                         </div>
@@ -311,7 +298,7 @@ export const NotesApp: React.FC<NotesAppProps> = ({
 
               {otherNotes.length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="px-1 text-[13px] font-semibold text-zinc-400">
+                  <div className="px-1 text-[12.5px] font-semibold text-zinc-400">
                     <span>Декабрь</span>
                   </div>
 
@@ -327,10 +314,10 @@ export const NotesApp: React.FC<NotesAppProps> = ({
                         }}
                         className="px-4 py-3 active:bg-white/[0.08] cursor-pointer transition-colors"
                       >
-                        <h3 className="text-[15px] font-semibold text-white truncate">
+                        <h3 className="text-[14.5px] font-semibold text-white truncate">
                           {note.title}
                         </h3>
-                        <div className="flex items-center gap-2 text-[13px] mt-0.5">
+                        <div className="flex items-center gap-2 text-[12.5px] mt-0.5">
                           <span className="text-zinc-400 shrink-0">{note.date}</span>
                           <span className="truncate text-zinc-500">{note.excerpt}</span>
                         </div>
@@ -353,20 +340,15 @@ export const NotesApp: React.FC<NotesAppProps> = ({
               transition={{ duration: 0.18 }}
               className="py-1 bg-black"
             >
-              <div className="text-center text-[12px] text-zinc-500 mb-3">
+              <div className="text-center text-[12px] text-zinc-500 mb-2.5">
                 31 декабря 2026 г. в 22:15
               </div>
-              <h1 className="text-[22px] font-bold tracking-tight text-white leading-snug mb-4">
+              <h1 className="text-[20px] font-bold tracking-tight text-white leading-snug mb-4">
                 {activeNote.title}
               </h1>
 
-              {activeNote.id === 'note-root' && (
-                <RootNoteView
-                  isRootDecrypted={isRootDecrypted}
-                  isSecondDigitRevealed={isSecondDigitRevealed}
-                  spoilerSparks={spoilerSparks}
-                  onScratchSpoiler={handleScratchSpoiler}
-                />
+              {activeNote.id === 'note-bags' && (
+                <BagsNoteView items={bagItems} onToggleItem={handleToggleBagItem} />
               )}
 
               {activeNote.id === 'note-budget' && (
@@ -375,6 +357,14 @@ export const NotesApp: React.FC<NotesAppProps> = ({
 
               {activeNote.id === 'note-lyrics' && (
                 <LyricsNoteView lyricIndices={lyricIndices} onCycleSlot={handleCycleLyricSlot} />
+              )}
+
+              {activeNote.id === 'note-root' && (
+                <RootNoteView
+                  isSecondDigitRevealed={isSecondDigitRevealed}
+                  spoilerSparks={spoilerSparks}
+                  onScratchSpoiler={handleScratchSpoiler}
+                />
               )}
             </motion.div>
           )}
@@ -388,68 +378,13 @@ export const NotesApp: React.FC<NotesAppProps> = ({
             initial={{ opacity: 0, y: 16, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.95 }}
-            className="absolute bottom-16 left-5 right-5 z-50 px-3.5 py-2.5 rounded-xl bg-[#1c1c1e] text-zinc-200 text-xs font-medium flex items-center justify-center gap-2 shadow-2xl pointer-events-none"
+            className="absolute bottom-8 left-5 right-5 z-50 px-4 py-3 rounded-[14px] bg-[#2c2c2e]/95 backdrop-blur-xl text-white text-[13px] font-medium flex items-center justify-center gap-2 shadow-2xl pointer-events-none"
           >
             <AlertTriangle className="w-4 h-4 text-[#eab308] shrink-0" />
             <span>{toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
-
-      <div className="px-6 pt-2.5 pb-6 bg-black/80 backdrop-blur-xl border-t border-white/10 flex items-center justify-between text-[#ffd60a] z-20">
-        <button
-          type="button"
-          onClick={() => {
-            vibrate(15);
-            playTapSound();
-          }}
-          className="p-1 active:opacity-60"
-          title="Чек-лист"
-        >
-          <CheckSquare className="w-5 h-5" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            vibrate(15);
-            playTapSound();
-          }}
-          className="p-1 active:opacity-60"
-          title="Камера"
-        >
-          <Camera className="w-5 h-5" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            vibrate(15);
-            playTapSound();
-          }}
-          className="p-1 active:opacity-60"
-          title="Рисование"
-        >
-          <PenTool className="w-5 h-5" />
-        </button>
-
-        <span className="text-[11px] font-mono text-white/40">
-          {activeNoteId ? 'Сохранено' : `${filteredNotes.length} заметки`}
-        </span>
-
-        <button
-          type="button"
-          onClick={() => {
-            vibrate(15);
-            playTapSound();
-            if (activeNoteId) setActiveNoteId(null);
-          }}
-          className="p-1 active:opacity-60"
-          title="К списку заметок"
-        >
-          <SquarePen className="w-5 h-5" />
-        </button>
-      </div>
     </div>
   );
 };

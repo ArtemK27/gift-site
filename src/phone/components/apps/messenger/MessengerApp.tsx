@@ -10,6 +10,7 @@ import { ChatListView } from './ChatListView';
 import { ChatThreadView } from './ChatThreadView';
 import { CharacterAvatar } from './CharacterAvatar';
 import { StoryViewerModal } from './StoryViewerModal';
+import { ApartmentMapModal } from './ApartmentMapModal';
 
 export const MessengerApp: React.FC<{
   onBack: () => void;
@@ -31,7 +32,11 @@ export const MessengerApp: React.FC<{
   const [stickersOpen, setStickersOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeStory, setActiveStory] = useState<{ index: number; openId: number } | null>(null);
+  const [locationMapOpen, setLocationMapOpen] = useState(false);
   const storyOpenSeqRef = useRef(0);
+  const activeStoryRef = useRef(activeStory);
+  activeStoryRef.current = activeStory;
+  const suppressThreadOpenUntilRef = useRef(0);
   const reducedMotion = !!useReducedMotion();
 
   const handleOpenStory = useCallback((storyIndex: number) => {
@@ -40,6 +45,7 @@ export const MessengerApp: React.FC<{
   }, []);
 
   const handleCloseStory = useCallback(() => {
+    suppressThreadOpenUntilRef.current = Date.now() + 400;
     setActiveStory(null);
   }, []);
 
@@ -65,6 +71,9 @@ export const MessengerApp: React.FC<{
   };
 
   const handleOpenThread = (id: ThreadId) => {
+    if (activeStoryRef.current !== null || Date.now() < suppressThreadOpenUntilRef.current) {
+      return;
+    }
     vibrate(18);
     playTapSound(520, 0.04);
     openThread(id);
@@ -191,6 +200,7 @@ export const MessengerApp: React.FC<{
               onSendSticker={(image, caption) => sendSticker(thread.id, image, caption)}
               onOpenThread={handleOpenThread}
               onNavigateApp={navigateApp}
+              onOpenLocationMap={() => setLocationMapOpen(true)}
             />
           )}
         </AnimatePresence>
@@ -205,6 +215,16 @@ export const MessengerApp: React.FC<{
             reducedMotion={reducedMotion}
             onMarkViewed={markStoryViewed}
             onClose={handleCloseStory}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Fullscreen Interactive Apartment Map Modal */}
+      <AnimatePresence>
+        {locationMapOpen && (
+          <ApartmentMapModal
+            reducedMotion={reducedMotion}
+            onClose={() => setLocationMapOpen(false)}
           />
         )}
       </AnimatePresence>

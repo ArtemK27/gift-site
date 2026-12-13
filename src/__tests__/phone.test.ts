@@ -11,7 +11,10 @@ import {
   getDialogueStep,
   isThreadLockedByStory,
 } from '../phone/components/apps/messenger/storyData';
-import { resolveStoryNavigation } from '../phone/components/apps/messenger/StoryViewerModal';
+import {
+  resolveStoryNavigation,
+  resolveStoryTransition,
+} from '../phone/components/apps/messenger/StoryViewerModal';
 import {
   MESSENGER_STORAGE_KEY,
   createDefaultMessengerState,
@@ -29,7 +32,18 @@ import {
 } from '../phone/components/apps/minesweeper/minesweeperLogic';
 import { getUtc10TimeSnapshot } from '../phone/utils/timeZoneUtils';
 import { PAGE_0_APPS, PAGE_1_APPS } from '../phone/components/home/homeAppsData';
-import { GALLERY_ITEMS } from '../phone/components/apps/gallery/galleryData';
+import {
+  GALLERY_ITEMS,
+  REAL_GALLERY_PHOTOS,
+  PAST_YEAR_ARCHIVE_PHOTOS,
+} from '../phone/components/apps/gallery/galleryData';
+import {
+  HERMES_ORDER_BAGS,
+  HERMES_STORAGE_KEY,
+  applyHermesAction,
+  getHermesOrderViewModel,
+} from '../phone/components/apps/hermes/hermesData';
+import { DEFAULT_BAG_ITEMS, NOTES_BAGS_STORAGE_KEY } from '../phone/components/apps/notes/notesData';
 import {
   computeBreachKinematics,
   computeAngleDeltaDeg,
@@ -274,6 +288,9 @@ test('Messenger 2-stage progression gates DMs pre-hack and unlocks them with pos
   assert.equal(stage1.dmsUnlocked, true);
   assert.ok(stage1.messages.igor.length >= 2);
   assert.ok(stage1.messages.igor.some((m) => m.text?.includes('в шкафу')));
+  const igorMapMsg = stage1.messages.igor.find((m) => m.isLocationMap);
+  assert.ok(igorMapMsg, 'Igor DM should include an interactive geolocation map bubble');
+  assert.equal(igorMapMsg.locationTitle, 'Шкаф • Забирай');
   assert.ok(
     stage1.messages.kai.some(
       (m) => m.photoUrl === './assets/photo_kai_goat.webp' && m.text === 'Мы?' && !m.isSpoilerPhoto
@@ -315,16 +332,30 @@ test('AudioContext DEFAULT_TRACKS serves the 3 compressed real tracks with match
   assert.equal(DEFAULT_TRACKS[2].duration, 55);
 });
 
-test('StoryViewerModal resolveStoryNavigation advances slides cleanly and closes only after final slide', () => {
+test('StoryViewerModal resolveStoryNavigation & resolveStoryTransition advance across Igor -> Kai -> madk1d and back', () => {
   assert.deepEqual(resolveStoryNavigation(0, 2, 'next'), { type: 'slide', slideIndex: 1 });
   assert.deepEqual(resolveStoryNavigation(1, 2, 'next'), { type: 'close' });
   assert.deepEqual(resolveStoryNavigation(1, 2, 'prev'), { type: 'slide', slideIndex: 0 });
   assert.deepEqual(resolveStoryNavigation(0, 2, 'prev'), { type: 'restart' });
   assert.deepEqual(resolveStoryNavigation(0, 0, 'next'), { type: 'close' });
+
+  const counts = STORIES_DATA.map((s) => s.slides.length); // [2, 2, 2]
+  assert.deepEqual(counts, [2, 2, 2]);
+  // Forward across all 3 characters
+  assert.deepEqual(resolveStoryTransition(0, 0, counts, 'next'), { type: 'slide', storyIndex: 0, slideIndex: 1 });
+  assert.deepEqual(resolveStoryTransition(0, 1, counts, 'next'), { type: 'slide', storyIndex: 1, slideIndex: 0 });
+  assert.deepEqual(resolveStoryTransition(1, 1, counts, 'next'), { type: 'slide', storyIndex: 2, slideIndex: 0 });
+  assert.deepEqual(resolveStoryTransition(2, 0, counts, 'next'), { type: 'slide', storyIndex: 2, slideIndex: 1 });
+  assert.deepEqual(resolveStoryTransition(2, 1, counts, 'next'), { type: 'close' });
+  // Backward across characters
+  assert.deepEqual(resolveStoryTransition(2, 0, counts, 'prev'), { type: 'slide', storyIndex: 1, slideIndex: 1 });
+  assert.deepEqual(resolveStoryTransition(1, 0, counts, 'prev'), { type: 'slide', storyIndex: 0, slideIndex: 1 });
+  assert.deepEqual(resolveStoryTransition(0, 0, counts, 'prev'), { type: 'restart', storyIndex: 0, slideIndex: 0 });
 });
 
-test('Gallery contains 6 real optimized WebP photos and 1 hidden easter egg', () => {
+test('Gallery contains 6 real optimized WebP photos, 1 hidden easter egg, and 7 archive photos', () => {
   assert.equal(GALLERY_ITEMS.length, 7);
+  assert.equal(REAL_GALLERY_PHOTOS.length, 6);
   const realPhotos = GALLERY_ITEMS.filter((i) => !i.isPlaceholder && !i.isEasterEgg);
   const placeholders = GALLERY_ITEMS.filter((i) => i.isPlaceholder);
   const easterEggs = GALLERY_ITEMS.filter((i) => i.isEasterEgg);
@@ -342,17 +373,48 @@ test('Gallery contains 6 real optimized WebP photos and 1 hidden easter egg', ()
   assert.equal(placeholders.length, 0);
   assert.equal(easterEggs.length, 1);
   assert.equal(easterEggs[0].id, 'g-7');
+  assert.equal(PAST_YEAR_ARCHIVE_PHOTOS.length, 7);
+  for (const photo of PAST_YEAR_ARCHIVE_PHOTOS) {
+    assert.ok(photo.image.startsWith('./assets/archive/'));
+    assert.ok(photo.image.endsWith('.webp'));
+  }
 });
 
-test('HomeScreen puts 5 core apps (including Settings) on Page 1 and 4 explore-later apps on Page 2', () => {
+test('HomeScreen puts 5 core apps (including Settings) on Page 1 and 4 explore-later apps (with Hermès VIP) on Page 2', () => {
   assert.deepEqual(
     PAGE_0_APPS.map((a) => a.id),
     ['messenger', 'minesweeper', 'safe', 'gallery', 'settings']
   );
   assert.deepEqual(
     PAGE_1_APPS.map((a) => a.id),
-    ['notes', 'console', 'weather', 'clock']
+    ['notes', 'hermes', 'weather', 'clock']
   );
+});
+
+test('Hermes VIP order tracker persists under ios18_* prefix and raises Igor pulse to 200+ on sabotage', () => {
+  assert.ok(HERMES_STORAGE_KEY.startsWith('ios18_'));
+  assert.ok(NOTES_BAGS_STORAGE_KEY.startsWith('ios18_'));
+  assert.equal(DEFAULT_BAG_ITEMS.length, 4);
+  assert.equal(HERMES_ORDER_BAGS.length, 3);
+  for (const bag of HERMES_ORDER_BAGS) {
+    assert.ok(bag.image.startsWith('./assets/'));
+    assert.ok(bag.image.endsWith('.webp'));
+  }
+
+  const initial = getHermesOrderViewModel('in_transit');
+  assert.ok(initial.igorPulseBpm < 150);
+  assert.equal(initial.steps.length, 4);
+
+  const shaurmaStatus = applyHermesAction('redirect_shaurma');
+  assert.equal(shaurmaStatus, 'redirected_shaurma');
+  const shaurmaModel = getHermesOrderViewModel(shaurmaStatus);
+  assert.ok(shaurmaModel.igorPulseBpm >= 200);
+  assert.ok(shaurmaModel.headlineStatus.toLocaleLowerCase('ru').includes('шаурмичной'));
+
+  const cancelStatus = applyHermesAction('cancel_order');
+  assert.equal(cancelStatus, 'cancelled');
+  const cancelModel = getHermesOrderViewModel(cancelStatus);
+  assert.ok(cancelModel.igorPulseBpm >= 200);
 });
 
 test('computeBreachKinematics computes 3-stage vault breach and clamps out-of-bounds progress', () => {

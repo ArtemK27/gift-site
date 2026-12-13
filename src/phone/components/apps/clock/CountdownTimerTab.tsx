@@ -1,6 +1,5 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
 import { Utc10TimeSnapshot } from '../../../utils/timeZoneUtils';
 
 interface CountdownTimerTabProps {
@@ -24,35 +23,38 @@ export const CountdownTimerTab: React.FC<CountdownTimerTabProps> = ({
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.18 }}
-      className="space-y-5 pb-12 text-center"
+      transition={{ duration: 0.16 }}
+      className="space-y-4 pb-8 text-center"
     >
       <div className="pt-1 text-left">
-        <h1 className="text-3xl font-extrabold tracking-tight text-white">Таймер 2027</h1>
-        <p className="text-xs text-white/50 mt-0.5">Синхронизация с курантами</p>
+        <h1 className="text-[30px] font-bold tracking-[-0.025em] text-white leading-tight">
+          Таймер
+        </h1>
       </div>
 
-      <div className="relative w-56 h-56 mx-auto flex items-center justify-center my-4">
-        <svg className="w-full h-full -rotate-90">
+      <div className="relative w-[196px] h-[196px] mx-auto flex items-center justify-center my-1">
+        <svg className="w-full h-full -rotate-90" viewBox="0 0 224 224">
           <circle
             cx="112"
             cy="112"
             r="98"
-            stroke="rgba(255, 255, 255, 0.08)"
-            strokeWidth="8"
+            stroke="rgba(255, 255, 255, 0.1)"
+            strokeWidth="5"
             fill="none"
           />
           <circle
             cx="112"
             cy="112"
             r="98"
-            stroke={utc10Snap.isNewYearReached ? '#34d399' : '#ff9f0a'}
-            strokeWidth="8"
+            stroke={utc10Snap.isNewYearReached ? '#30d158' : '#ff9f0a'}
+            strokeWidth="5"
             strokeDasharray={RING_CIRCUMFERENCE}
             strokeDashoffset={RING_CIRCUMFERENCE * (1 - ringRatio)}
             strokeLinecap="round"
             fill="none"
-            className={shouldSmoothTransition ? 'transition-[stroke-dashoffset] duration-700 ease-linear' : ''}
+            className={
+              shouldSmoothTransition ? 'transition-[stroke-dashoffset] duration-700 ease-linear' : ''
+            }
           />
         </svg>
 
@@ -60,16 +62,16 @@ export const CountdownTimerTab: React.FC<CountdownTimerTabProps> = ({
           {!utc10Snap.isNewYearReached && days > 0 && (
             <span
               data-testid="timer-countdown-days"
-              className="text-sm font-mono font-bold text-[#ff9f0a] tracking-wide mb-0.5"
+              className="text-[14px] font-medium text-[#ff9f0a] tabular-nums mb-1"
             >
-              {days}д
+              {days} дн.
             </span>
           )}
           <span
             data-testid="timer-countdown-hms"
             className={`${
-              !utc10Snap.isNewYearReached && days > 0 ? 'text-[30px]' : 'text-4xl'
-            } font-light font-mono text-white tracking-tight tabular-nums leading-none`}
+              !utc10Snap.isNewYearReached && days > 0 ? 'text-[34px]' : 'text-[40px]'
+            } font-light text-white tracking-tight tabular-nums leading-none`}
           >
             {utc10Snap.isNewYearReached
               ? utc10Snap.elapsedIn2027Hms
@@ -78,31 +80,29 @@ export const CountdownTimerTab: React.FC<CountdownTimerTabProps> = ({
                 ).padStart(2, '0')}`}
           </span>
           <span
-            className={`text-xs font-medium uppercase tracking-widest mt-1.5 ${
-              utc10Snap.isNewYearReached ? 'text-emerald-400' : 'text-[#ff9f0a]'
+            className={`text-[12.5px] mt-2 ${
+              utc10Snap.isNewYearReached ? 'text-[#30d158]' : 'text-white/45'
             }`}
           >
-            {utc10Snap.isNewYearReached ? 'Уже в 2027 ✨' : 'До 2027 года'}
+            {utc10Snap.isNewYearReached ? 'Уже в 2027' : 'До 2027 года'}
           </span>
         </div>
       </div>
 
-      <div className="bg-[#1c1c1e] rounded-2xl p-4 border border-white/10 text-left space-y-2">
-        <div className="text-sm font-semibold text-white flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[#ff9f0a]" />
-          <span>Праздничный салют 2027</span>
+      <div className="rounded-[16px] bg-[#1c1c1e] p-4 text-left space-y-3">
+        <div>
+          <div className="text-[15px] font-semibold text-white">Праздничный салют</div>
+          <p className="text-[13px] text-white/50 mt-0.5 leading-snug">
+            В полночь сработают конфетти и главный сюрприз в сейфе.
+          </p>
         </div>
-        <p className="text-xs text-white/60">
-          В полночь сработают праздничные конфетти и главный сюрприз в сейфе!
-        </p>
 
         <button
           type="button"
           onClick={onTriggerCelebration}
-          className="w-full mt-2 py-2.5 rounded-xl bg-gradient-to-r from-[#ff9f0a] to-[#ff453a] active:scale-[0.98] text-black font-bold text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-1.5 transition-all"
+          className="w-full h-[44px] rounded-[12px] bg-[#ff9f0a] active:bg-[#e08900] text-black font-semibold text-[15px] transition-colors cursor-pointer"
         >
-          <Sparkles className="w-4 h-4" />
-          <span>Запустить салют прямо сейчас!</span>
+          Запустить салют
         </button>
       </div>
     </motion.div>

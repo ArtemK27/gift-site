@@ -6,14 +6,14 @@ import {
   Settings,
   Clock,
   CloudSnow,
-  Terminal,
+  ShoppingBag,
   Bomb,
   LucideIcon,
 } from 'lucide-react';
 import { AppId } from '../../types';
 
 export interface AppItemConfig {
-  id: Exclude<AppId, null> | 'console';
+  id: Exclude<AppId, null>;
   name: string;
   icon: LucideIcon;
   badge?: string;
@@ -68,12 +68,12 @@ export const PAGE_1_APPS: AppItemConfig[] = [
     bg: 'bg-gradient-to-tr from-yellow-300 via-amber-400 to-amber-500',
   },
   {
-    id: 'console',
-    name: 'Консоль',
-    icon: Terminal,
-    legacyBadge: 'SSH',
-    bg: 'bg-gradient-to-tr from-zinc-800 to-zinc-700',
-    iconColor: 'text-emerald-400',
+    id: 'hermes',
+    name: 'Hermès VIP',
+    icon: ShoppingBag,
+    legacyBadge: 'VIP',
+    bg: 'bg-gradient-to-tr from-orange-600 via-amber-600 to-zinc-900',
+    iconColor: 'text-amber-200',
   },
   {
     id: 'weather',

@@ -1,6 +1,5 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
 import { Utc10TimeSnapshot } from '../../../utils/timeZoneUtils';
 
 interface WorldClockTabProps {
@@ -21,8 +20,7 @@ export const WorldClockTab: React.FC<WorldClockTabProps> = ({
     const d = new Date(utc10Ms);
     const hh = String(d.getUTCHours()).padStart(2, '0');
     const mm = String(d.getUTCMinutes()).padStart(2, '0');
-    const ss = String(d.getUTCSeconds()).padStart(2, '0');
-    return `${hh}:${mm}:${ss}`;
+    return `${hh}:${mm}`;
   };
 
   return (
@@ -31,136 +29,112 @@ export const WorldClockTab: React.FC<WorldClockTabProps> = ({
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.18 }}
-      className="space-y-4 pb-12"
+      transition={{ duration: 0.16 }}
+      className="space-y-5 pb-10"
     >
-      <div className="pt-1 flex items-end justify-between">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">Мировые часы</h1>
-          <p className="text-xs text-white/50 mt-0.5">Синхронизация: часовой пояс UTC+10 (МСК+7)</p>
-        </div>
-        <span className="text-sm font-mono font-bold text-[#ff9f0a]">{utc10Snap.hms}</span>
+      <div className="pt-1 flex items-baseline justify-between">
+        <h1 className="text-[30px] font-bold tracking-[-0.025em] text-white leading-tight">
+          Мировые часы
+        </h1>
+        <span className="text-[13px] text-[#ff9f0a] tabular-nums">{utc10Snap.hms}</span>
       </div>
 
+      {/* Single Clean Surface for 2027 Countdown — zero nested boxes */}
       {utc10Snap.isNewYearReached ? (
         <div
           data-testid="clock-2027-elapsed-banner"
-          className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/60 via-[#15201c] to-amber-950/50 border border-emerald-400/35 shadow-lg flex items-center justify-between gap-2"
+          className="px-4 py-3.5 rounded-[14px] bg-[#1c1c1e] flex items-center justify-between gap-2"
         >
-          <div className="text-xs font-semibold text-emerald-100">
-            🎉 Мы в 2027 году уже:{' '}
-            <span className="font-mono font-extrabold text-amber-300 text-sm ml-1">
+          <div className="text-[14px] text-white/90">
+            В 2027 году уже{' '}
+            <span className="font-semibold text-[#30d158] tabular-nums">
               {utc10Snap.elapsedIn2027Hms}
             </span>
           </div>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">
-            UTC+10
-          </span>
+          <span className="text-[12px] text-white/40 shrink-0">UTC+10</span>
         </div>
       ) : (
-        <div className="relative overflow-hidden bg-gradient-to-br from-[#1c1c1e] via-[#241a10] to-[#140a05] rounded-2xl p-4 border border-[#ff9f0a]/30 shadow-xl">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-[#ff9f0a] uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-[#ff9f0a]" />
-              <span>Обратный отсчёт до 2027 (UTC+10)</span>
-            </div>
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[#ff9f0a]/20 text-[#ff9f0a] border border-[#ff9f0a]/30">
-              LIVE
-            </span>
-          </div>
-
-          <div className="grid grid-cols-4 gap-2 text-center py-2">
-            <div className="bg-black/50 rounded-xl py-2 px-1 border border-white/5">
-              <div className="text-2xl font-mono font-extrabold text-white">{days}</div>
-              <div className="text-[10px] text-white/50 uppercase tracking-wider mt-0.5">Дней</div>
-            </div>
-            <div className="bg-black/50 rounded-xl py-2 px-1 border border-white/5">
-              <div className="text-2xl font-mono font-extrabold text-[#ffd60a]">
-                {String(hours).padStart(2, '0')}
-              </div>
-              <div className="text-[10px] text-white/50 uppercase tracking-wider mt-0.5">Часов</div>
-            </div>
-            <div className="bg-black/50 rounded-xl py-2 px-1 border border-white/5">
-              <div className="text-2xl font-mono font-extrabold text-[#ffd60a]">
-                {String(minutes).padStart(2, '0')}
-              </div>
-              <div className="text-[10px] text-white/50 uppercase tracking-wider mt-0.5">Минут</div>
-            </div>
-            <div className="bg-black/50 rounded-xl py-2 px-1 border border-[#ff9f0a]/40 shadow-inner">
-              <div className="text-2xl font-mono font-extrabold text-[#ff9f0a]">
-                {String(seconds).padStart(2, '0')}
-              </div>
-              <div className="text-[10px] text-[#ff9f0a]/80 uppercase tracking-wider mt-0.5 font-semibold">
-                Секунд
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-xs text-white/60">
-            <span>Пояс: UTC+10 (МСК+7)</span>
+        <div className="rounded-[16px] bg-[#1c1c1e] p-4">
+          <div className="flex items-center justify-between text-[12.5px] text-white/50">
+            <span>До 2027 года · UTC+10</span>
             <button
               type="button"
               onClick={onTriggerCelebration}
-              className="text-[#ff9f0a] hover:text-[#ffb340] active:scale-95 font-semibold transition-all flex items-center gap-1"
+              className="text-[#ff9f0a] font-medium active:opacity-60 cursor-pointer"
             >
-              <span>Салют 🎆</span>
+              Салют
             </button>
+          </div>
+
+          <div className="grid grid-cols-4 gap-2 text-center pt-3 pb-1">
+            <div>
+              <div className="text-[28px] font-light text-white tabular-nums leading-none">
+                {days}
+              </div>
+              <div className="text-[11px] text-white/45 mt-1.5">дн.</div>
+            </div>
+            <div>
+              <div className="text-[28px] font-light text-white tabular-nums leading-none">
+                {String(hours).padStart(2, '0')}
+              </div>
+              <div className="text-[11px] text-white/45 mt-1.5">ч</div>
+            </div>
+            <div>
+              <div className="text-[28px] font-light text-white tabular-nums leading-none">
+                {String(minutes).padStart(2, '0')}
+              </div>
+              <div className="text-[11px] text-white/45 mt-1.5">мин</div>
+            </div>
+            <div>
+              <div className="text-[28px] font-light text-[#ff9f0a] tabular-nums leading-none">
+                {String(seconds).padStart(2, '0')}
+              </div>
+              <div className="text-[11px] text-[#ff9f0a]/75 mt-1.5">сек</div>
+            </div>
           </div>
         </div>
       )}
 
-      <div className="space-y-2.5">
-        <div className="bg-[#1c1c1e] rounded-2xl p-4 border border-[#ff9f0a]/30 shadow-md">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="text-xs text-[#ff9f0a]">Сегодня, UTC+10 (МСК+7)</div>
-              <div className="text-lg font-bold text-white">Новогодняя ночь</div>
-            </div>
-            <div className="text-3xl font-light font-mono text-white">
-              {formatCityTimeFromUtc10(0)}
+      {/* Authentic Apple Clock Hairline City List */}
+      <div className="divide-y divide-white/[0.12] border-y border-white/[0.12]">
+        <div className="py-3.5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[12.5px] text-white/45">Сегодня, UTC+10 (МСК+7)</div>
+            <div className="text-[21px] font-normal text-white leading-snug">Новогодняя ночь</div>
+            <div className="text-[12px] text-[#30d158] mt-0.5 tabular-nums">
+              {utc10Snap.isNewYearReached
+                ? `В 2027 уже ${utc10Snap.elapsedIn2027Hms}`
+                : `Осталось ${days} дн. ${utc10Snap.countdown.hmsFormatted}`}
             </div>
           </div>
-          <div className="mt-2 pt-2 border-t border-white/[0.08] flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
-            <span>🎄</span>
-            {utc10Snap.isNewYearReached ? (
-              <span>Мы в 2027 году уже: {utc10Snap.elapsedIn2027Hms}</span>
-            ) : (
-              <span>
-                До 2027 года: {days} дн. {utc10Snap.countdown.hmsFormatted}
-              </span>
-            )}
+          <div className="text-[42px] font-light tracking-tight text-white tabular-nums leading-none shrink-0">
+            {formatCityTimeFromUtc10(0)}
           </div>
         </div>
 
-        <div className="bg-[#1c1c1e] rounded-2xl p-4 border border-white/10 shadow-md">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="text-xs text-white/45">Сегодня, -1 ч. (VIP-лаунж, UTC+9)</div>
-              <div className="text-lg font-bold text-white">Пентхаус Игоря</div>
-            </div>
-            <div className="text-3xl font-light font-mono text-white">
-              {formatCityTimeFromUtc10(-1)}
+        <div className="py-3.5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[12.5px] text-white/45">Сегодня, −1 ч · UTC+9</div>
+            <div className="text-[21px] font-normal text-white leading-snug">Пентхаус Игоря</div>
+            <div className="text-[12px] text-white/45 mt-0.5 truncate">
+              Шампанское и Birkin под ёлкой
             </div>
           </div>
-          <div className="mt-2 pt-2 border-t border-white/[0.08] flex items-center gap-1.5 text-xs text-amber-300 font-medium">
-            <span>🥂</span>
-            <span>Шампанское и Birkin под ёлкой 🥂</span>
+          <div className="text-[42px] font-light tracking-tight text-white tabular-nums leading-none shrink-0">
+            {formatCityTimeFromUtc10(-1)}
           </div>
         </div>
 
-        <div className="bg-[#1c1c1e] rounded-2xl p-4 border border-white/10 shadow-md">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="text-xs text-white/45">Сегодня, -2 ч. (Dark Forest, UTC+8)</div>
-              <div className="text-lg font-bold text-white">Северный лес</div>
-            </div>
-            <div className="text-3xl font-light font-mono text-white">
-              {formatCityTimeFromUtc10(-2)}
+        <div className="py-3.5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[12.5px] text-white/45">Сегодня, −2 ч · UTC+8</div>
+            <div className="text-[21px] font-normal text-white leading-snug">Северный лес</div>
+            <div className="text-[12px] text-white/45 mt-0.5 truncate">
+              Kai Angel и madk1d у чёрной ёлки
             </div>
           </div>
-          <div className="mt-2 pt-2 border-t border-white/[0.08] flex items-center gap-1.5 text-xs text-cyan-300 font-medium">
-            <span>🦇</span>
-            <span>Kai Angel и madk1d у чёрной ёлки ❄️</span>
+          <div className="text-[42px] font-light tracking-tight text-white tabular-nums leading-none shrink-0">
+            {formatCityTimeFromUtc10(-2)}
           </div>
         </div>
       </div>

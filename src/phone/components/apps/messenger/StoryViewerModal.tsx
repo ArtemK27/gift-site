@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { CHARACTERS, STORIES_DATA } from './storyData';
@@ -23,7 +23,12 @@ export type StoryNavOutcome =
   | { type: 'restart' }
   | { type: 'close' };
 
-/** Pure navigation transition for a single story's slides (unit-tested) */
+export type StoryTransitionOutcome =
+  | { type: 'slide'; storyIndex: number; slideIndex: number }
+  | { type: 'restart'; storyIndex: number; slideIndex: number }
+  | { type: 'close' };
+
+/** Pure single-story slide navigation helper (kept for backwards compatibility) */
 export function resolveStoryNavigation(
   currentSlideIndex: number,
   totalSlides: number,
@@ -44,6 +49,58 @@ export function resolveStoryNavigation(
   return { type: 'restart' };
 }
 
+/**
+ * Pure Telegram-style cross-character story transition resolver (unit-tested).
+ * - Next on last slide of character i -> first slide of character i+1 (Igor -> Kai -> madk1d)
+ * - Next on last slide of final character -> close
+ * - Prev on first slide of character i (i > 0) -> last slide of character i-1
+ * - Prev on first slide of first character -> restart slide 0
+ */
+export function resolveStoryTransition(
+  currentStoryIndex: number,
+  currentSlideIndex: number,
+  storySlideCounts: readonly number[],
+  direction: 'next' | 'prev'
+): StoryTransitionOutcome {
+  if (
+    storySlideCounts.length === 0 ||
+    currentStoryIndex < 0 ||
+    currentStoryIndex >= storySlideCounts.length
+  ) {
+    return { type: 'close' };
+  }
+
+  const currentTotal = storySlideCounts[currentStoryIndex] ?? 0;
+  if (currentTotal <= 0) {
+    return { type: 'close' };
+  }
+
+  if (direction === 'next') {
+    if (currentSlideIndex < currentTotal - 1) {
+      return { type: 'slide', storyIndex: currentStoryIndex, slideIndex: currentSlideIndex + 1 };
+    }
+    for (let nextIdx = currentStoryIndex + 1; nextIdx < storySlideCounts.length; nextIdx++) {
+      if ((storySlideCounts[nextIdx] ?? 0) > 0) {
+        return { type: 'slide', storyIndex: nextIdx, slideIndex: 0 };
+      }
+    }
+    return { type: 'close' };
+  }
+
+  if (currentSlideIndex > 0) {
+    return { type: 'slide', storyIndex: currentStoryIndex, slideIndex: currentSlideIndex - 1 };
+  }
+
+  for (let prevIdx = currentStoryIndex - 1; prevIdx >= 0; prevIdx--) {
+    const prevCount = storySlideCounts[prevIdx] ?? 0;
+    if (prevCount > 0) {
+      return { type: 'slide', storyIndex: prevIdx, slideIndex: prevCount - 1 };
+    }
+  }
+
+  return { type: 'restart', storyIndex: currentStoryIndex, slideIndex: 0 };
+}
+
 const REACTION_EMOJIS = ['❤️', '🔥', '😂', '💅'] as const;
 
 export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
@@ -52,25 +109,33 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   onMarkViewed,
   onClose,
 }) => {
+  const [storyIdx, setStoryIdx] = useState(initialStoryIndex);
   const [slideIdx, setSlideIdx] = useState(0);
+  const [storySwitchDir, setStorySwitchDir] = useState<1 | -1>(1);
   const [progress, setProgress] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
 
   const elapsedMsRef = useRef<number>(0);
+  const storyIdxRef = useRef<number>(initialStoryIndex);
   const slideIdxRef = useRef<number>(0);
   const isClosingRef = useRef<boolean>(false);
   const pointerDownAtRef = useRef<number>(0);
+  const wasHoldRef = useRef<boolean>(false);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reactionSeqRef = useRef(0);
   const cleanupTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
-  const story = STORIES_DATA[initialStoryIndex];
+  const storySlideCounts = useMemo(
+    () => STORIES_DATA.map((item) => item.slides.length),
+    []
+  );
+
+  const story = STORIES_DATA[storyIdx];
   const character = story ? CHARACTERS[story.characterId] : null;
   const slide = story?.slides[slideIdx];
   const slideDuration = slide?.durationMs ?? 5000;
-  const totalSlides = story?.slides.length ?? 0;
 
   const closeViewer = useCallback(() => {
     if (isClosingRef.current) return;
@@ -79,14 +144,14 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     onClose();
   }, [onClose]);
 
-  // Mark story viewed when opened
+  // Mark each character's story viewed as soon as we enter it
   useEffect(() => {
     if (story) {
       onMarkViewed(story.id);
     }
   }, [story, onMarkViewed]);
 
-  // Defensive safeguard: if story/slide is invalid, never stay stuck returning null
+  // Defensive safeguard: if story/slide is invalid, never stay stuck
   useEffect(() => {
     if (!story || !character || !slide) {
       closeViewer();
@@ -102,29 +167,39 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     };
   }, []);
 
-  const goNext = useCallback(() => {
-    if (isClosingRef.current) return;
-    const outcome = resolveStoryNavigation(slideIdxRef.current, totalSlides, 'next');
-    if (outcome.type === 'slide') {
-      slideIdxRef.current = outcome.slideIndex;
+  const applyTransition = useCallback(
+    (direction: 'next' | 'prev') => {
+      if (isClosingRef.current) return;
+      const outcome = resolveStoryTransition(
+        storyIdxRef.current,
+        slideIdxRef.current,
+        storySlideCounts,
+        direction
+      );
+
+      if (outcome.type === 'close') {
+        closeViewer();
+        return;
+      }
+
       elapsedMsRef.current = 0;
       setProgress(0);
-      setSlideIdx(outcome.slideIndex);
-    } else {
-      closeViewer();
-    }
-  }, [totalSlides, closeViewer]);
 
-  const goPrev = useCallback(() => {
-    if (isClosingRef.current) return;
-    const outcome = resolveStoryNavigation(slideIdxRef.current, totalSlides, 'prev');
-    elapsedMsRef.current = 0;
-    setProgress(0);
-    if (outcome.type === 'slide') {
-      slideIdxRef.current = outcome.slideIndex;
-      setSlideIdx(outcome.slideIndex);
-    }
-  }, [totalSlides]);
+      if (outcome.type === 'slide') {
+        if (outcome.storyIndex !== storyIdxRef.current) {
+          setStorySwitchDir(outcome.storyIndex > storyIdxRef.current ? 1 : -1);
+          storyIdxRef.current = outcome.storyIndex;
+          setStoryIdx(outcome.storyIndex);
+        }
+        slideIdxRef.current = outcome.slideIndex;
+        setSlideIdx(outcome.slideIndex);
+      }
+    },
+    [storySlideCounts, closeViewer]
+  );
+
+  const goNext = useCallback(() => applyTransition('next'), [applyTransition]);
+  const goPrev = useCallback(() => applyTransition('prev'), [applyTransition]);
 
   // Smooth rAF timer — zero side effects inside React state updaters
   useEffect(() => {
@@ -156,27 +231,42 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
       completed = true;
       cancelAnimationFrame(rafId);
     };
-  }, [slide, slideIdx, isPaused, isClosing, slideDuration, goNext]);
+  }, [storyIdx, slideIdx, slide, isPaused, isClosing, slideDuration, goNext]);
 
-  const handleStagePointerDown = () => {
+  const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
     if (isClosingRef.current) return;
     pointerDownAtRef.current = Date.now();
+    wasHoldRef.current = false;
     if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
     holdTimerRef.current = setTimeout(() => {
+      wasHoldRef.current = true;
       setIsPaused(true);
-    }, 180);
+    }, 200);
   };
 
-  const handleStagePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleStagePointerRelease = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
     if (holdTimerRef.current) {
       clearTimeout(holdTimerRef.current);
       holdTimerRef.current = null;
     }
+    const heldMs = Date.now() - pointerDownAtRef.current;
+    if (heldMs >= 200) {
+      wasHoldRef.current = true;
+    }
+    setIsPaused(false);
+  };
+
+  // Handling tap navigation inside onClick (instead of onPointerUp) prevents
+  // synthetic browser click-through onto the underlying chat list after close.
+  const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    e.preventDefault();
     if (isClosingRef.current) return;
 
-    const heldMs = Date.now() - pointerDownAtRef.current;
-    if (isPaused || heldMs >= 220) {
-      setIsPaused(false);
+    if (wasHoldRef.current) {
+      wasHoldRef.current = false;
       return;
     }
 
@@ -189,14 +279,6 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     } else {
       goNext();
     }
-  };
-
-  const handleStagePointerCancel = () => {
-    if (holdTimerRef.current) {
-      clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
-    setIsPaused(false);
   };
 
   const triggerReaction = (emoji: string) => {
@@ -219,59 +301,74 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   return (
     <motion.div
       data-testid="story-viewer-modal"
+      data-story-character={story.characterId}
+      data-slide-index={slideIdx}
       initial={reducedMotion ? false : { opacity: 0, scale: 0.97 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
       transition={{ duration: 0.16, ease: 'easeOut' }}
-      className={`absolute inset-0 z-50 bg-[#0b0e14] flex flex-col overflow-hidden select-none ${
-        isClosing ? 'pointer-events-none' : ''
-      }`}
+      onClick={(e) => {
+        e.stopPropagation();
+        e.preventDefault();
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+      className="absolute inset-0 z-50 bg-[#0b0e14] flex flex-col overflow-hidden select-none pointer-events-auto"
     >
-      {/* Full-bleed media stage */}
-      <div
-        key={`${story.id}-${slide.id}`}
-        style={{ background: slide.image ? '#0b0e14' : slide.gradient }}
-        className="absolute inset-0 overflow-hidden"
-      >
-        {slide.image ? (
-          <img
-            src={slide.image}
-            alt={character.name}
-            draggable={false}
-            className={`w-full h-full object-cover ${
-              shouldKenBurns ? 'animate-story-kenburns' : ''
-            }`}
-            style={shouldKenBurns ? { animationPlayState: isPaused ? 'paused' : 'running' } : undefined}
-          />
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center px-8 text-center">
-            <CharacterAvatar
-              src={character.avatar}
-              initials={character.fallbackInitials}
-              gradient={character.accentGradient}
-              className="w-16 h-16 mb-5 shadow-2xl"
-              textClassName="text-xl"
+      {/* Full-bleed media stage with smooth Telegram character switch */}
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.div
+          key={`${story.id}-${slide.id}`}
+          initial={reducedMotion ? false : { opacity: 0.35, x: storySwitchDir * 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={reducedMotion ? { opacity: 0 } : { opacity: 0.2 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
+          style={{ background: slide.image ? '#0b0e14' : slide.gradient }}
+          className="absolute inset-0 overflow-hidden"
+        >
+          {slide.image ? (
+            <img
+              src={slide.image}
+              alt={character.name}
+              draggable={false}
+              className={`w-full h-full object-cover ${
+                shouldKenBurns ? 'animate-story-kenburns' : ''
+              }`}
+              style={
+                shouldKenBurns ? { animationPlayState: isPaused ? 'paused' : 'running' } : undefined
+              }
             />
-            {slide.headline && (
-              <div className="text-2xl font-black tracking-tight text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.6)] leading-tight">
-                {slide.headline}
-              </div>
-            )}
-          </div>
-        )}
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center px-8 text-center">
+              <CharacterAvatar
+                src={character.avatar}
+                initials={character.fallbackInitials}
+                gradient={character.accentGradient}
+                className="w-16 h-16 mb-5 shadow-2xl"
+                textClassName="text-xl"
+              />
+              {slide.headline && (
+                <div className="text-2xl font-black tracking-tight text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.6)] leading-tight">
+                  {slide.headline}
+                </div>
+              )}
+            </div>
+          )}
 
-        {/* Native Telegram-style top & bottom soft readability scrims */}
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/75 via-black/30 to-transparent pointer-events-none" />
-        <div className="absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />
-      </div>
+          {/* Native Telegram-style top & bottom soft readability scrims */}
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/75 via-black/30 to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />
+        </motion.div>
+      </AnimatePresence>
 
       {/* Tap / Press-and-hold navigation stage */}
       <div
         data-testid="story-tap-stage"
         onPointerDown={handleStagePointerDown}
-        onPointerUp={handleStagePointerUp}
-        onPointerCancel={handleStagePointerCancel}
-        onPointerLeave={handleStagePointerCancel}
+        onPointerUp={handleStagePointerRelease}
+        onPointerCancel={handleStagePointerRelease}
+        onPointerLeave={handleStagePointerRelease}
+        onClick={handleStageClick}
         className="absolute inset-0 z-10 cursor-pointer"
       />
 
@@ -318,8 +415,11 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
           <button
             type="button"
             aria-label="Закрыть сторис"
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
+              e.preventDefault();
               vibrate(15);
               playTapSound(400, 0.04);
               closeViewer();
@@ -366,8 +466,11 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               key={emoji}
               type="button"
               whileTap={{ scale: 0.78 }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
+                e.preventDefault();
                 triggerReaction(emoji);
               }}
               aria-label={`Отправить реакцию ${emoji}`}

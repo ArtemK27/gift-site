@@ -400,9 +400,9 @@ export const FrostedVoucherCard: React.FC<FrostedVoucherCardProps> = ({
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono tracking-[0.14em] text-zinc-200 uppercase">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-            ACTIVE
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#30d158]" />
+            Активен
           </span>
         </div>
 
@@ -486,11 +486,10 @@ export const FrostedVoucherCard: React.FC<FrostedVoucherCardProps> = ({
               {/* Solid Deep Obsidian Glass Pill — Razor-Sharp Contrast Over Silver Frost */}
               <div
                 style={{
-                  backgroundColor: 'rgba(8, 10, 16, 0.9)',
-                  boxShadow:
-                    '0 14px 32px rgba(0,0,0,0.52), inset 0 1px 0 rgba(255,255,255,0.22)',
+                  backgroundColor: 'rgba(20, 20, 24, 0.88)',
+                  boxShadow: '0 12px 28px rgba(0,0,0,0.45)',
                 }}
-                className="relative px-4 py-2.5 rounded-full backdrop-blur-md border border-white/25 flex items-center gap-2.5"
+                className="relative px-4 py-2.5 rounded-full backdrop-blur-xl flex items-center gap-2.5"
               >
                 <motion.span
                   animate={{ x: [-3, 4, -3] }}

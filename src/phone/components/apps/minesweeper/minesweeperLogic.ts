@@ -12,7 +12,6 @@ export interface QuestProgressState {
   committeeUnlocked: boolean;
   notesUnlocked?: boolean;
   minesweeperUnlocked: boolean;
-  rootNoteDecrypted?: boolean;
 }
 
 export const GRID_SIZE = 6;

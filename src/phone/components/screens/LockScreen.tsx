@@ -144,10 +144,10 @@ export const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, onOpenNotifica
 
       <div className="phone-lock-notifs flex flex-col gap-2 my-auto w-full max-w-[390px] mx-auto z-20">
         <div className="flex items-center justify-between px-1.5 mb-0.5">
-          <span className="text-[11px] font-bold text-white/60 uppercase tracking-wider">
+          <span className="text-[12px] font-medium text-white/60">
             Уведомления
           </span>
-          <span className="text-[10px] text-white/50 font-mono">
+          <span className="text-[11px] text-white/45 tabular-nums">
             {LOCK_NOTIFICATIONS.length} новых
           </span>
         </div>
@@ -182,42 +182,40 @@ export const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, onOpenNotifica
                 onUnlock();
               }
             }}
-            className="phone-lock-card group relative p-2.5 rounded-[20px] bg-white/[0.12] hover:bg-white/[0.16] active:scale-[0.98] border border-white/15 backdrop-blur-2xl shadow-[0_8px_24px_rgba(0,0,0,0.4)] transition-all cursor-pointer overflow-hidden"
+            className="phone-lock-card group relative p-3 rounded-[20px] bg-[#1c1c1e]/60 hover:bg-[#242428]/70 active:scale-[0.98] backdrop-blur-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-all cursor-pointer overflow-hidden"
           >
-            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/25 to-transparent" />
-
             <div className="flex items-start gap-2.5">
               {notif.avatar ? (
-                <div className="relative w-9 h-9 rounded-[11px] overflow-hidden bg-zinc-800 border border-white/20 flex-shrink-0 shadow-sm">
+                <div className="relative w-9 h-9 rounded-[11px] overflow-hidden bg-zinc-800 flex-shrink-0">
                   <img
                     src={notif.avatar}
                     alt={notif.sender}
                     decoding="async"
                     className="w-full h-full object-cover"
                   />
-                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border border-black rounded-full" />
+                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-[#30d158] border border-black rounded-full" />
                 </div>
               ) : (
-                <div className="w-9 h-9 rounded-[11px] bg-gradient-to-br from-red-600/40 to-amber-600/40 border border-red-500/40 flex items-center justify-center text-red-400 flex-shrink-0 shadow-sm">
-                  <ShieldAlert className="w-4 h-4 animate-pulse" />
+                <div className="w-9 h-9 rounded-[11px] bg-[#ff453a]/20 flex items-center justify-center text-[#ff453a] flex-shrink-0">
+                  <ShieldAlert className="w-4 h-4" />
                 </div>
               )}
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2 min-w-0 mb-0.5">
                   <div className="flex items-center gap-1.5 min-w-0 truncate">
-                    <span className="text-xs font-bold text-white tracking-tight truncate min-w-0">
+                    <span className="text-[13px] font-semibold text-white tracking-tight truncate min-w-0">
                       {notif.sender}
                     </span>
-                    <span className="text-[10px] font-normal text-white/50 shrink-0">
-                      • {notif.title}
+                    <span className="text-[11px] font-normal text-white/45 shrink-0">
+                      · {notif.title}
                     </span>
                   </div>
-                  <span className="text-[10px] text-white/50 font-mono shrink-0 whitespace-nowrap">
+                  <span className="text-[11px] text-white/45 tabular-nums shrink-0 whitespace-nowrap">
                     {notif.time}
                   </span>
                 </div>
-                <p className="text-xs text-white/85 leading-snug line-clamp-2 font-normal">
+                <p className="text-[12.5px] text-white/80 leading-snug line-clamp-2 font-normal">
                   {notif.message}
                 </p>
               </div>
@@ -252,10 +250,10 @@ export const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, onOpenNotifica
           <button
             type="button"
             onClick={toggleFlashlight}
-            className={`phone-lock-action-btn w-12 h-12 rounded-full backdrop-blur-2xl border flex items-center justify-center transition-all duration-150 active:scale-90 shadow-lg ${
+            className={`phone-lock-action-btn w-12 h-12 rounded-full backdrop-blur-2xl flex items-center justify-center transition-all duration-150 active:scale-90 cursor-pointer ${
               flashlightOn
-                ? 'bg-white text-black border-white shadow-[0_0_20px_rgba(255,255,255,0.7)]'
-                : 'bg-black/40 border-white/20 text-white hover:bg-black/60'
+                ? 'bg-white text-black shadow-lg'
+                : 'bg-[#1c1c1e]/60 text-white hover:bg-[#2c2c2e]/75'
             }`}
             title="Фонарик"
             aria-label="Фонарик"
@@ -267,7 +265,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, onOpenNotifica
             type="button"
             data-testid="lock-camera-btn"
             onClick={handleCameraShot}
-            className="phone-lock-action-btn w-12 h-12 rounded-full bg-black/40 border border-white/20 backdrop-blur-2xl text-white flex items-center justify-center transition-all duration-150 active:scale-90 hover:bg-black/60 shadow-lg"
+            className="phone-lock-action-btn w-12 h-12 rounded-full bg-[#1c1c1e]/60 backdrop-blur-2xl text-white flex items-center justify-center transition-all duration-150 active:scale-90 hover:bg-[#2c2c2e]/75 cursor-pointer"
             title="Камера"
             aria-label="Камера"
           >

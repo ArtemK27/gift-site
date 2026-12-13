@@ -15,7 +15,7 @@ export const LyricsNoteView: React.FC<LyricsNoteViewProps> = ({ lyricIndices, on
 
       <div className="space-y-4 text-[15px] leading-relaxed text-white">
         <div className="text-xs font-mono uppercase tracking-wider text-zinc-500">
-          [Куплет 1 — Kai Angel &amp; 9mice]
+          [Куплет 1 — Kai Angel × madk1d]
         </div>
 
         <p>

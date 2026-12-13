@@ -343,7 +343,7 @@ export const MinesweeperApp: React.FC<{
           animate={status === 'lost' && !reducedMotion ? { x: [-8, 8, -6, 6, -3, 3, 0] } : { x: 0 }}
           transition={{ duration: 0.35 }}
           data-testid="minesweeper-grid"
-          className="relative w-full max-w-[320px] aspect-square mx-auto shrink-0 p-[8px] bg-[#080a10] border border-slate-300/20 rounded-2xl overflow-hidden shadow-[0_18px_45px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)] grid grid-cols-6 grid-rows-6 gap-[5px]"
+          className="phone-minesweeper-grid relative w-full max-w-[320px] aspect-square mx-auto shrink-0 p-[8px] bg-[#06080d] border border-slate-300/25 rounded-2xl overflow-hidden shadow-[0_18px_45px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.14)] grid grid-cols-6 grid-rows-6 gap-[5px]"
         >
           {board.map((cell) => {
             const isRevealed = cell.isRevealed;
@@ -366,14 +366,14 @@ export const MinesweeperApp: React.FC<{
                 style={{
                   backgroundImage: isRevealed
                     ? undefined
-                    : 'linear-gradient(180deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0.02) 48%, rgba(0,0,0,0.22) 100%)',
+                    : 'linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 45%, rgba(0,0,0,0.22) 100%)',
                 }}
                 className={`relative w-full h-full min-w-0 min-h-0 rounded-[7px] font-mono flex items-center justify-center transition-all duration-150 select-none overflow-hidden ${
                   isRevealed
                     ? isMine
-                      ? 'bg-[#361218] border border-[#ef4444]/75 text-[#fca5a5] shadow-[inset_0_2px_10px_rgba(239,68,68,0.35)]'
-                      : 'bg-[#0c0f16] border border-white/[0.06] shadow-[inset_0_2px_7px_rgba(0,0,0,0.9)]'
-                    : 'bg-[#2a3142] hover:bg-[#343c52] active:scale-[0.95] active:bg-[#222836] border-t border-l border-white/25 border-r border-b border-r-black/55 border-b-black/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-2px_0_rgba(0,0,0,0.45),0_2px_4px_rgba(0,0,0,0.5)] cursor-pointer'
+                      ? 'bg-[#3b1219] border border-[#ef4444]/80 text-[#fca5a5] shadow-[inset_0_2px_10px_rgba(239,68,68,0.4)]'
+                      : 'bg-[#07090f] border border-white/[0.045] shadow-[inset_0_3px_8px_rgba(0,0,0,0.95)]'
+                    : 'bg-[#404b68] hover:bg-[#4c597a] active:scale-[0.95] active:bg-[#323b52] border-t border-l border-white/40 border-r border-b border-r-black/65 border-b-black/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),inset_0_-2px_0_rgba(0,0,0,0.48),0_2px_5px_rgba(0,0,0,0.55)] cursor-pointer'
                 }`}
               >
                 {!isRevealed && <CellScuffOverlay index={cell.index} isRevealed={false} />}
@@ -381,7 +381,7 @@ export const MinesweeperApp: React.FC<{
                 {isRevealed && !isMine && cell.neighborMines === 0 && (
                   <span
                     aria-hidden="true"
-                    className="w-1 h-1 rounded-full bg-white/[0.08]"
+                    className="w-1.5 h-1.5 rounded-full bg-slate-500/20"
                   />
                 )}
 

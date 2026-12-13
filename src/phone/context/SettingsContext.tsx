@@ -6,7 +6,7 @@ import {
 } from '../components/apps/minesweeper/minesweeperLogic';
 
 export type WallpaperId = 'newyear' | 'sangwoo' | 'sisheng';
-export type QuestStepKey = 'committee' | 'notes' | 'minesweeper' | 'console_decrypt';
+export type QuestStepKey = 'committee' | 'notes' | 'minesweeper';
 
 export interface SettingsState {
   soundEnabled: boolean;
@@ -37,7 +37,6 @@ const DEFAULT_QUEST_PROGRESS: QuestProgressState = {
   committeeUnlocked: false,
   notesUnlocked: false,
   minesweeperUnlocked: false,
-  rootNoteDecrypted: false,
 };
 
 const getStoredSettings = (): SettingsState => {
@@ -72,7 +71,6 @@ export const getStoredQuestProgress = (): QuestProgressState => {
       committeeUnlocked: Boolean(parsed.committeeUnlocked),
       notesUnlocked: Boolean(parsed.notesUnlocked),
       minesweeperUnlocked: Boolean(parsed.minesweeperUnlocked),
-      rootNoteDecrypted: Boolean(parsed.rootNoteDecrypted),
     };
   } catch {
     return DEFAULT_QUEST_PROGRESS;
@@ -139,8 +137,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ? 'committeeUnlocked'
           : step === 'notes'
           ? 'notesUnlocked'
-          : step === 'console_decrypt'
-          ? 'rootNoteDecrypted'
           : 'minesweeperUnlocked';
       if (prev[key]) return prev;
       const next: QuestProgressState = { ...prev, [key]: true };
@@ -242,8 +238,6 @@ export const useSettings = (): SettingsContextType => {
             ? 'committeeUnlocked'
             : step === 'notes'
             ? 'notesUnlocked'
-            : step === 'console_decrypt'
-            ? 'rootNoteDecrypted'
             : 'minesweeperUnlocked';
         const next = { ...current, [key]: true };
         window.localStorage.setItem(QUEST_STORAGE_KEY, JSON.stringify(next));

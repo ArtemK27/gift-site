@@ -19,7 +19,7 @@ const SettingsApp = lazy(() => import('./components/apps/settings/SettingsApp'))
 const ClockApp = lazy(() => import('./components/apps/clock/ClockApp'));
 const WeatherApp = lazy(() => import('./components/apps/weather/WeatherApp'));
 const MinesweeperApp = lazy(() => import('./components/apps/minesweeper/MinesweeperApp'));
-const ConsoleApp = lazy(() => import('./components/apps/console/ConsoleApp'));
+const HermesApp = lazy(() => import('./components/apps/hermes/HermesApp'));
 
 const VALID_APP_IDS: ReadonlySet<string> = new Set([
   'messenger',
@@ -30,7 +30,7 @@ const VALID_APP_IDS: ReadonlySet<string> = new Set([
   'clock',
   'weather',
   'minesweeper',
-  'console',
+  'hermes',
 ]);
 
 const AppLoadingFallback: React.FC = () => (
@@ -46,7 +46,6 @@ const PhoneOSContent: React.FC<PhoneExperienceProps> = ({
 }) => {
   const [screen, setScreen] = useState<PhoneScreen>(initialScreen);
   const [activeApp, setActiveApp] = useState<AppId>(null);
-  const [initialNoteId, setInitialNoteId] = useState<string | null>(null);
   const { openThread } = useMessenger();
   const { play: startPhoneMusic } = useAudio();
   const hasStartedPhoneMusicRef = useRef(false);
@@ -94,15 +93,6 @@ const PhoneOSContent: React.FC<PhoneExperienceProps> = ({
     }
     setActiveApp(null);
   }, [openThread]);
-
-  const handleOpenUnlockedRootNote = useCallback(() => {
-    setInitialNoteId('note-root');
-    setActiveApp('notes');
-  }, []);
-
-  const handleClearInitialNote = useCallback(() => {
-    setInitialNoteId(null);
-  }, []);
 
   return (
     <PhoneShell activeApp={activeApp} onHomePress={handleCloseApp} showDynamicIsland={true}>
@@ -158,13 +148,7 @@ const PhoneOSContent: React.FC<PhoneExperienceProps> = ({
                   />
                 )}
                 {activeApp === 'safe' && <SafeApp onBack={handleCloseApp} />}
-                {activeApp === 'notes' && (
-                  <NotesApp
-                    onBack={handleCloseApp}
-                    initialNoteId={initialNoteId}
-                    onClearInitialNote={handleClearInitialNote}
-                  />
-                )}
+                {activeApp === 'notes' && <NotesApp onBack={handleCloseApp} />}
                 {activeApp === 'gallery' && <GalleryApp onBack={handleCloseApp} />}
                 {activeApp === 'settings' && (
                   <SettingsApp onBack={handleCloseApp} onReplayIntro={onReplayIntro} />
@@ -174,12 +158,7 @@ const PhoneOSContent: React.FC<PhoneExperienceProps> = ({
                 {activeApp === 'minesweeper' && (
                   <MinesweeperApp onBack={handleCloseApp} onNavigateApp={handleOpenApp} />
                 )}
-                {activeApp === 'console' && (
-                  <ConsoleApp
-                    onBack={handleCloseApp}
-                    onOpenRootNote={handleOpenUnlockedRootNote}
-                  />
-                )}
+                {activeApp === 'hermes' && <HermesApp onBack={handleCloseApp} />}
               </Suspense>
             </AppWindow>
           )}

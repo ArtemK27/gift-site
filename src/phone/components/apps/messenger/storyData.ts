@@ -47,6 +47,9 @@ export interface DialogueReplyMessage {
   voiceDuration?: string;
   voiceTranscript?: string;
   voiceBars?: number[];
+  isLocationMap?: boolean;
+  locationTitle?: string;
+  locationSubtitle?: string;
 }
 
 export interface DialogueChoice {
@@ -189,6 +192,9 @@ export function buildCharacterMessage(
     voiceDuration: data.voiceDuration,
     voiceTranscript: data.voiceTranscript,
     voiceBars: data.voiceBars,
+    isLocationMap: data.isLocationMap,
+    locationTitle: data.locationTitle,
+    locationSubtitle: data.locationSubtitle,
   };
 }
 
@@ -484,7 +490,10 @@ export const THREADS: ThreadStory[] = [
         time: '23:57',
       }),
       buildCharacterMessage('ig2', 'igor', {
-        text: 'Короче в шкафу посмотри, забирай оттуда всё и пожалуйста просто отстань от меня и моих сумок!!',
+        isLocationMap: true,
+        locationTitle: 'Шкаф • Забирай',
+        locationSubtitle: 'Геолокация • Диван → Шкаф (~6 м)',
+        text: 'Короче вот точка — забирай всё в шкафу в комнате напротив и просто отстань от меня и моих сумок!!',
         time: '23:57',
       }),
     ],

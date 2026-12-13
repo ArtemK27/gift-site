@@ -131,13 +131,11 @@ export const FrogClickerWidget: React.FC = () => {
           triggerFrogTap(0, 0, e.currentTarget.getBoundingClientRect());
         }
       }}
-      className="h-[148px] rounded-[26px] bg-gradient-to-br from-[#0d2218]/90 via-[#101c18]/90 to-[#141824]/90 hover:from-[#112a1e]/95 border border-emerald-400/25 backdrop-blur-2xl p-3 sm:p-3.5 flex flex-col justify-between shadow-[0_8px_30px_rgba(0,0,0,0.45)] relative overflow-hidden cursor-pointer select-none"
+      className="h-[148px] rounded-[24px] bg-[#16231c]/80 hover:bg-[#1b2b22]/85 backdrop-blur-2xl p-3.5 flex flex-col justify-between shadow-[0_10px_28px_rgba(0,0,0,0.38)] relative overflow-hidden cursor-pointer select-none transition-colors"
     >
-      <div className="pointer-events-none absolute -top-8 -right-8 w-24 h-24 rounded-full bg-emerald-400/15 blur-xl" />
-
       <div className="relative z-10 flex items-center justify-between gap-1 min-w-0">
-        <span className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wide text-emerald-300 whitespace-nowrap">
-          ЖАБА УДАЧИ 2027 🐸
+        <span className="text-[11px] font-semibold text-[#30d158] whitespace-nowrap">
+          Жаба удачи
         </span>
       </div>
 
@@ -211,11 +209,11 @@ export const FrogClickerWidget: React.FC = () => {
         </motion.div>
       </div>
 
-      <div className="relative z-10 pt-1 border-t border-white/10 flex items-center justify-between gap-1 text-[9.5px] sm:text-[10px] font-mono whitespace-nowrap">
-        <span className="text-emerald-300 font-bold truncate" data-testid="frog-click-counter">
+      <div className="relative z-10 pt-1.5 border-t border-white/[0.08] flex items-center justify-between gap-1 text-[11px] whitespace-nowrap">
+        <span className="text-white/75 font-medium truncate tabular-nums" data-testid="frog-click-counter">
           Кваков: {clicks}
         </span>
-        <span className="text-amber-300/90 shrink-0 font-semibold">ЖМЯК 🍊</span>
+        <span className="text-[#30d158] shrink-0 font-medium">Жмяк</span>
       </div>
 
       <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">

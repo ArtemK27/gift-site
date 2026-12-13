@@ -7,7 +7,7 @@
   width: 100%;
   height: 100vh;
   height: 100dvh;
-  overflow: hidden;
+  overflow: clip;
   background-color: #010103;
   color: #f3f4f6;
   color-scheme: dark;
@@ -171,6 +171,48 @@
 .phone-stage .animate-story-kenburns {
   animation: phoneStoryKenBurns 5.5s ease-out forwards;
   will-change: transform;
+}
+
+/* Interactive Apartment Map animated dashed route & Find My beacons */
+@keyframes phoneRouteDash {
+  from {
+    stroke-dashoffset: 52;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.phone-stage .animate-route-dash {
+  animation: phoneRouteDash 2.2s linear infinite;
+}
+
+@keyframes phoneBeaconPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.78;
+  }
+  70% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.phone-stage .animate-beacon-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: phoneBeaconPulse 2.1s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+/* Compact height adjustment for Minesweeper grid (390x620) */
+@media (max-height: 700px) {
+  .phone-stage .phone-minesweeper-grid {
+    max-width: 268px;
+  }
 }
 
 /* Hide scrollbars inside phone views only */

@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCheck, Eye, Pause, Play, FileText } from 'lucide-react';
+import { CheckCheck, Eye, Pause, Play, FileText, MapPin, Maximize2 } from 'lucide-react';
 import { ChatMessage } from '../../../types';
 import { CHARACTERS, CharacterId, ThreadId } from './storyData';
 import { playTapSound, vibrate } from '../../../utils/haptics';
 import { CharacterAvatar } from './CharacterAvatar';
+import { ApartmentFloorplanSvg } from './ApartmentFloorplanSvg';
 
 interface MessageBubbleProps {
   msg: ChatMessage;
@@ -13,6 +14,7 @@ interface MessageBubbleProps {
   isRevealed: boolean;
   reducedMotion: boolean;
   onReveal: (id: string) => void;
+  onOpenLocationMap?: (msg: ChatMessage) => void;
 }
 
 const DEFAULT_WAVEFORM = [30, 62, 45, 88, 70, 95, 50, 82, 60, 92, 44, 78, 66, 85, 42, 32];
@@ -161,6 +163,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   isRevealed,
   reducedMotion,
   onReveal,
+  onOpenLocationMap,
 }) => {
   const character =
     msg.senderId && msg.senderId in CHARACTERS
@@ -206,7 +209,65 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           msg.isMe ? 'items-end' : 'items-start'
         }`}
       >
-        {msg.isVoiceNote ? (
+        {msg.isLocationMap ? (
+          <div className="relative w-[262px] max-w-full p-1.5 rounded-[16px] rounded-bl-[4px] bg-[#1d2633] shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+            <BubbleTail isMe={false} />
+            {showSenderInside && <div className="px-1.5 pt-0.5 pb-1">{senderHeader}</div>}
+            <button
+              type="button"
+              data-testid="location-map-bubble-btn"
+              aria-label="Открыть интерактивную карту квартиры"
+              onClick={() => {
+                vibrate(20);
+                playTapSound(580, 0.04);
+                onOpenLocationMap?.(msg);
+              }}
+              className="group relative block w-full rounded-[12px] overflow-hidden bg-[#141517] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0a84ff] cursor-pointer"
+            >
+              <div className="relative w-full aspect-[5/4] overflow-hidden">
+                <ApartmentFloorplanSvg
+                  compact={true}
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+                <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#1c1c1e]/85 backdrop-blur-md flex items-center justify-center text-white/85 group-hover:scale-105 transition-transform">
+                  <Maximize2 size={11} />
+                </div>
+              </div>
+
+              <div className="px-2.5 py-2 bg-[#161c26] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-7 h-7 rounded-full bg-[#ff9f0a]/15 flex items-center justify-center shrink-0 text-[#ff9f0a]">
+                    <MapPin size={14} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[12.5px] font-semibold text-white truncate">
+                      {msg.locationTitle || 'Шкаф • Забирай'}
+                    </div>
+                    <div className="text-[11px] text-white/55 truncate">
+                      {msg.locationSubtitle || 'Открыть карту квартиры'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </button>
+
+            {msg.text ? (
+              <div className="relative px-1.5 pt-1.5 pb-0.5 text-[13.5px] leading-[1.35] text-[#f1f5f9] break-words">
+                <span>{msg.text}</span>
+                <span className="inline-block w-[46px]" aria-hidden="true" />
+                <span className="absolute right-1.5 bottom-0.5 text-[11px] leading-none text-[#7c8fa6] select-none">
+                  {msg.time}
+                </span>
+              </div>
+            ) : (
+              <div className="flex justify-end px-1 pt-1">
+                <span className="text-[11px] leading-none text-[#7c8fa6] select-none">
+                  {msg.time}
+                </span>
+              </div>
+            )}
+          </div>
+        ) : msg.isVoiceNote ? (
           <VoiceNoteContent msg={msg} senderHeader={senderHeader} />
         ) : msg.isSpoilerPhoto ? (
           <div className="relative max-w-full p-1.5 rounded-[16px] rounded-bl-[4px] bg-[#1d2633] shadow-[0_1px_2px_rgba(0,0,0,0.35)]">

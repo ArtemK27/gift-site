@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Bomb, KeyRound, Lock, MessageCircle, Send, Smile, Sparkles } from 'lucide-react';
+import { ArrowRight, Bomb, KeyRound, Lock, MessageCircle, Send, Smile } from 'lucide-react';
 import { ThreadId, ThreadStory, getDialogueStep, isThreadLockedByStory } from './storyData';
 import { MessengerState } from '../../../context/MessengerContext';
 import { QuestProgressState } from '../minesweeper/minesweeperLogic';
@@ -26,6 +26,7 @@ interface ChatThreadViewProps {
   onSendSticker: (image: string, caption: string) => void;
   onOpenThread: (id: ThreadId) => void;
   onNavigateApp?: (app: AppId) => void;
+  onOpenLocationMap?: () => void;
 }
 
 export const ChatThreadView: React.FC<ChatThreadViewProps> = ({
@@ -44,6 +45,7 @@ export const ChatThreadView: React.FC<ChatThreadViewProps> = ({
   onSendSticker,
   onOpenThread,
   onNavigateApp,
+  onOpenLocationMap,
 }) => {
   const [unreadBelowCount, setUnreadBelowCount] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -235,6 +237,7 @@ export const ChatThreadView: React.FC<ChatThreadViewProps> = ({
                 isRevealed={Boolean(state.revealed[msg.id])}
                 reducedMotion={reducedMotion}
                 onReveal={onReveal}
+                onOpenLocationMap={onOpenLocationMap}
               />
             ))}
 
@@ -294,25 +297,24 @@ export const ChatThreadView: React.FC<ChatThreadViewProps> = ({
                   transition={{ duration: 0.18 }}
                   className="flex flex-col gap-1.5"
                 >
-                  <div className="flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-sky-300/80">
-                    <Sparkles size={11} />
-                    <span>Выбери ответ</span>
+                  <div className="px-1 text-[12px] font-medium text-white/45">
+                    Выберите ответ
                   </div>
                   {activeChoices.map((choice) => (
                     <motion.button
                       key={choice.id}
                       type="button"
                       data-testid={`quick-reply-${choice.id}`}
-                      whileTap={reducedMotion ? undefined : { scale: 0.975 }}
+                      whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                       onClick={() => {
                         vibrate(20);
                         playTapSound(560, 0.04);
                         onSelectChoice(choice.id);
                       }}
-                      className="w-full text-left px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#1e3a8a]/70 via-[#1d4ed8]/55 to-[#2563eb]/45 hover:from-[#1e40af]/85 hover:to-[#3b82f6]/65 border border-sky-400/35 text-[13px] font-semibold text-white shadow-[0_4px_16px_rgba(37,99,235,0.2)] flex items-center justify-between gap-2 transition-all cursor-pointer"
+                      className="w-full text-left px-4 py-3 rounded-[14px] bg-[#0a84ff]/20 hover:bg-[#0a84ff]/28 active:bg-[#0a84ff]/35 text-[14px] font-medium text-white flex items-center justify-between gap-2 transition-colors cursor-pointer"
                     >
                       <span className="leading-snug">{choice.label}</span>
-                      <ArrowRight size={15} className="shrink-0 text-sky-300" />
+                      <ArrowRight size={15} className="shrink-0 text-[#0a84ff]" />
                     </motion.button>
                   ))}
                 </motion.div>

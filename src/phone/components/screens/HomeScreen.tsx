@@ -107,7 +107,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenApp }) => {
     }
   };
 
-  const resolveBadge = (appId: AppId | 'console', legacyBadge?: string) => {
+  const resolveBadge = (appId: AppId, legacyBadge?: string) => {
     if (USE_LEGACY_APP_ICONS) return legacyBadge;
     if (appId === 'messenger') {
       return unreadCount > 0 ? String(unreadCount) : undefined;
@@ -119,7 +119,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenApp }) => {
     <div className="relative w-full h-full flex flex-col justify-between pt-3 pb-3 select-none z-10 overflow-hidden font-sans">
       <div
         ref={viewportRef}
-        className="relative flex-1 min-h-0 w-full overflow-hidden flex flex-col"
+        className="relative flex-1 min-h-0 w-full overflow-clip flex flex-col"
       >
         <motion.div
           data-testid="home-pages"
@@ -145,7 +145,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenApp }) => {
         >
           <div className="w-full h-full shrink-0 flex flex-col justify-start px-6">
             <Page0Widgets onOpenApp={handleWidgetOpenApp} />
-            <div className="phone-home-grid grid grid-cols-4 gap-4 mt-20 pb-4 px-1">
+            <div className="phone-home-grid grid grid-cols-4 gap-4 mt-14 pb-4 px-1">
               {PAGE_0_APPS.map((app, idx) => (
                 <AppIcon
                   key={app.id}
@@ -164,7 +164,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenApp }) => {
 
           <div className="w-full h-full shrink-0 flex flex-col justify-start px-6">
             <Page1Widgets onOpenApp={handleWidgetOpenApp} />
-            <div className="phone-home-grid grid grid-cols-4 gap-4 mt-20 pb-4 px-1">
+            <div className="phone-home-grid grid grid-cols-4 gap-4 mt-14 pb-4 px-1">
               {PAGE_1_APPS.map((app, idx) => (
                 <AppIcon
                   key={app.id}

@@ -31,51 +31,23 @@ export const GiftVictoryModal: React.FC<GiftVictoryModalProps> = ({ selectedGift
     copyTimerRef.current = setTimeout(() => setIsCopied(false), 2600);
   };
 
-  const copyButtonStyle: React.CSSProperties = isGoldApple
-    ? {
-        backgroundColor: isCopied ? '#dcff66' : '#c4ff00',
-        color: '#090b08',
-        boxShadow: isCopied
-          ? '0 8px 24px rgba(196, 255, 0, 0.4)'
-          : '0 6px 20px rgba(196, 255, 0, 0.28)',
-      }
-    : isCopied
-    ? {
-        backgroundColor: '#ffffff',
-        color: '#071436',
-        boxShadow: '0 8px 24px rgba(255, 255, 255, 0.28)',
-      }
-    : {
-        backgroundImage: 'linear-gradient(90deg, #005bff 0%, #f91155 100%)',
-        color: '#ffffff',
-        boxShadow: '0 8px 22px rgba(249, 17, 85, 0.32)',
-      };
-
   return (
     <motion.div
       data-testid="gift-victory-modal"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.22 }}
+      transition={{ duration: 0.2 }}
       onClick={onClose}
-      className="absolute inset-0 z-50 bg-black/80 backdrop-blur-xl flex items-center justify-center p-4 pb-10"
+      className="absolute inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-end sm:items-center justify-center p-3 pb-7 sm:p-4"
     >
       <motion.div
-        initial={{ scale: 0.92, y: 18, opacity: 0 }}
-        animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ scale: 0.94, y: 12, opacity: 0 }}
-        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ y: 36, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 24, opacity: 0 }}
+        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
         onClick={(e) => e.stopPropagation()}
-        style={{
-          backgroundImage: isGoldApple
-            ? 'radial-gradient(ellipse 95% 55% at 50% 0%, rgba(196, 255, 0, 0.18) 0%, rgba(196, 255, 0, 0.03) 48%, transparent 78%), linear-gradient(180deg, #131611 0%, #0b0d0a 100%)'
-            : 'radial-gradient(ellipse 85% 55% at 20% 0%, rgba(0, 91, 255, 0.32) 0%, transparent 65%), radial-gradient(ellipse 75% 45% at 95% 8%, rgba(249, 17, 85, 0.24) 0%, transparent 65%), linear-gradient(180deg, #0d193a 0%, #080e22 100%)',
-          boxShadow: isGoldApple
-            ? '0 28px 70px rgba(0,0,0,0.92), 0 0 0 1px rgba(196,255,0,0.34), inset 0 1px 0 rgba(196,255,0,0.35)'
-            : '0 28px 70px rgba(0,0,0,0.92), 0 0 0 1px rgba(96,165,250,0.36), inset 0 1px 0 rgba(255,255,255,0.24)',
-        }}
-        className="w-full max-w-[346px] rounded-[24px] p-5 relative overflow-hidden"
+        className="w-full max-w-[356px] rounded-[24px] bg-[#1c1c1e] p-5 relative overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.8)]"
       >
         {/* Top Close Button */}
         <button
@@ -87,18 +59,18 @@ export const GiftVictoryModal: React.FC<GiftVictoryModalProps> = ({ selectedGift
             onClose();
           }}
           aria-label="Закрыть окно подарка"
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 active:scale-90 flex items-center justify-center text-zinc-300 hover:text-white transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 active:scale-90 flex items-center justify-center text-white/75 transition-transform cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
 
-        {/* Brand Emblem */}
+        {/* Brand Emblem & Greeting (flat, clean hierarchy — zero nested borders) */}
         <div className="flex flex-col items-center text-center pt-1">
           <div
-            className={`w-[52px] h-[52px] rounded-2xl flex items-center justify-center mb-3.5 ${
+            className={`w-12 h-12 rounded-[14px] flex items-center justify-center mb-3 ${
               isGoldApple
-                ? 'bg-[#c4ff00]/15 border border-[#c4ff00]/40 text-[#c4ff00]'
-                : 'bg-white/15 border border-white/25 text-white'
+                ? 'bg-[#c4ff00]/15 text-[#c4ff00]'
+                : 'bg-[#005bff]/25 text-white'
             }`}
             aria-hidden="true"
           >
@@ -110,39 +82,18 @@ export const GiftVictoryModal: React.FC<GiftVictoryModalProps> = ({ selectedGift
           </div>
 
           <h3 className="text-[20px] font-bold tracking-[-0.02em] text-white leading-snug px-4">
-            {isGoldApple ? 'Сертификат в Золотое Яблоко' : 'Сертификат OZON'}
+            {isGoldApple ? 'Золотое Яблоко' : 'Сертификат OZON'}
           </h3>
 
-          <p
-            className={`text-[13px] mt-2.5 leading-relaxed ${
-              isGoldApple ? 'text-zinc-300' : 'text-blue-100/90'
-            }`}
-          >
+          <p className="text-[13.5px] text-white/70 mt-2 leading-relaxed">
             С Новым 2027 Годом, родная! Пусть в новом году у тебя будет столько же радости, стиля и
             ярких моментов, и такой же мощный вайб, как на концерте VIPERR!
           </p>
         </div>
 
-        {/* Code Display + Tactile Brand-Matched Copy Button */}
-        <div
-          className={`mt-4 rounded-2xl p-3.5 border ${
-            isGoldApple
-              ? 'bg-black/50 border-[#c4ff00]/25'
-              : 'bg-[#040917]/65 border-blue-300/25'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2 mb-2.5">
-            <span
-              className={`text-[10px] font-mono uppercase tracking-[0.14em] ${
-                isGoldApple ? 'text-[#b8d46e]' : 'text-blue-200/80'
-              }`}
-            >
-              Код сертификата
-            </span>
-            <span className="text-[10px] font-mono text-zinc-400">NY · 2027</span>
-          </div>
-
-          <div className="text-center py-2 px-3 rounded-xl bg-white/[0.05] border border-white/10 font-mono text-[15px] font-bold tracking-[0.12em] text-white select-all">
+        {/* Single Flat Code Surface (no box inside box) */}
+        <div className="mt-5 space-y-2.5">
+          <div className="text-center py-3 px-4 rounded-[14px] bg-black/45 text-[16px] font-semibold tracking-[0.1em] text-white tabular-nums select-all">
             {code}
           </div>
 
@@ -150,11 +101,10 @@ export const GiftVictoryModal: React.FC<GiftVictoryModalProps> = ({ selectedGift
             type="button"
             data-testid="copy-gift-code-btn"
             onClick={copyCode}
-            style={copyButtonStyle}
-            className={`mt-2.5 w-full py-2.5 px-4 rounded-xl font-bold text-[13px] flex items-center justify-center gap-2 active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 ${
+            className={`w-full h-[46px] px-4 rounded-[13px] font-semibold text-[15px] flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer ${
               isGoldApple
-                ? 'focus-visible:ring-[#c4ff00]'
-                : 'focus-visible:ring-[#f91155]'
+                ? 'bg-[#c4ff00] text-[#090b08]'
+                : 'bg-[#0a84ff] text-white'
             }`}
           >
             {isCopied ? (
@@ -171,13 +121,8 @@ export const GiftVictoryModal: React.FC<GiftVictoryModalProps> = ({ selectedGift
           </button>
         </div>
 
-        <p
-          className={`text-[12px] text-center mt-3.5 leading-snug ${
-            isGoldApple ? 'text-zinc-400' : 'text-blue-200/75'
-          }`}
-        >
-          Отправь скриншот этого экрана или скопированный код мне в личку, чтобы забрать настоящий
-          сертификат.
+        <p className="text-[12px] text-white/45 text-center mt-3.5 leading-snug">
+          Отправь скриншот этого экрана или код мне в личку, чтобы забрать настоящий сертификат.
         </p>
 
         <button
@@ -188,7 +133,7 @@ export const GiftVictoryModal: React.FC<GiftVictoryModalProps> = ({ selectedGift
             playTapSound(380, 0.035);
             onClose();
           }}
-          className="mt-3.5 w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 active:scale-[0.98] text-[13px] font-medium text-zinc-200 transition-transform"
+          className="mt-3 w-full h-[44px] rounded-[13px] bg-white/[0.08] active:bg-white/[0.14] text-[15px] font-medium text-white/90 transition-colors cursor-pointer"
         >
           Вернуться в сейф
         </button>

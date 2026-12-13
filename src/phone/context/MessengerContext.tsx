@@ -102,9 +102,22 @@ const loadInitialState = (): MessengerState => {
     const raw = window.localStorage.getItem(MESSENGER_STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw);
+    const mergedMessages = parsed.messages
+      ? { ...fallback.messages, ...parsed.messages }
+      : fallback.messages;
+    // Upgrade legacy ig2 text message into interactive geolocation map bubble if present
+    if (Array.isArray(mergedMessages.igor)) {
+      const igorThread = getThreadById('igor');
+      const canonicalMapMsg = igorThread?.postHackMessages?.find((m) => m.id === 'ig2');
+      if (canonicalMapMsg) {
+        mergedMessages.igor = mergedMessages.igor.map((m: ChatMessage) =>
+          m.id === 'ig2' && !m.isLocationMap ? canonicalMapMsg : m
+        );
+      }
+    }
     return {
       ...fallback,
-      messages: parsed.messages ? { ...fallback.messages, ...parsed.messages } : fallback.messages,
+      messages: mergedMessages,
       stepByThread: parsed.stepByThread
         ? { ...fallback.stepByThread, ...parsed.stepByThread }
         : fallback.stepByThread,

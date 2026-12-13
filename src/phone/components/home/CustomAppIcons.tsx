@@ -1,7 +1,7 @@
 import React from 'react';
 import { AppId } from '../../types';
 
-export type CustomIconId = Exclude<AppId, null> | 'console';
+export type CustomIconId = Exclude<AppId, null>;
 
 /**
  * Multi-layered illustrative iOS 18 style SVG app icons with inner volume,
@@ -347,37 +347,68 @@ export const CustomAppIconSvg: React.FC<{
         </svg>
       );
 
-    case 'console':
+    case 'hermes':
       return (
         <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#090d14" />
+          <defs>
+            <linearGradient id="hermes-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#261812" />
+              <stop offset="50%" stopColor="#140d0a" />
+              <stop offset="100%" stopColor="#090707" />
+            </linearGradient>
+            <linearGradient id="hermes-orange" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#fb923c" />
+              <stop offset="50%" stopColor="#ea580c" />
+              <stop offset="100%" stopColor="#9a3412" />
+            </linearGradient>
+            <linearGradient id="hermes-gold" x1="20" y1="16" x2="44" y2="48" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#fef08a" />
+              <stop offset="50%" stopColor="#f59e0b" />
+              <stop offset="100%" stopColor="#b45309" />
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="16" fill="url(#hermes-bg)" />
+          {/* Luxury silk border rim */}
           <rect
-            x="6"
-            y="6"
-            width="52"
-            height="52"
-            rx="12"
-            fill="#0f172a"
-            stroke="#1e293b"
+            x="4"
+            y="4"
+            width="56"
+            height="56"
+            rx="12.5"
+            stroke="url(#hermes-orange)"
+            strokeOpacity="0.65"
             strokeWidth="1.5"
           />
-          <circle cx="14" cy="14" r="2" fill="#ef4444" />
-          <circle cx="21" cy="14" r="2" fill="#f59e0b" />
-          <circle cx="28" cy="14" r="2" fill="#10b981" />
+          {/* Birkin bag handles */}
           <path
-            d="M16 28L25 35L16 42"
-            stroke="#34d399"
-            strokeWidth="3.2"
+            d="M23 24V19C23 14.8 26.8 12 32 12C37.2 12 41 14.8 41 19V24"
+            stroke="url(#hermes-gold)"
+            strokeWidth="3"
             strokeLinecap="round"
-            strokeLinejoin="round"
           />
-          <line
-            x1="29"
-            y1="42"
-            x2="42"
-            y2="42"
-            stroke="#34d399"
-            strokeWidth="3.2"
+          {/* Birkin bag silhouette in iconic Hermès burnt orange */}
+          <path
+            d="M16 24.5C16 22.8 17.4 21.5 19.1 21.5H44.9C46.6 21.5 48 22.8 48 24.5L50.2 46.8C50.4 49 48.7 51 46.5 51H17.5C15.3 51 13.6 49 13.8 46.8L16 24.5Z"
+            fill="url(#hermes-orange)"
+          />
+          {/* Top leather flap & sangles */}
+          <path
+            d="M16 27H48"
+            stroke="#7c2d12"
+            strokeOpacity="0.55"
+            strokeWidth="1.6"
+          />
+          <rect x="15.5" y="29" width="33" height="3.2" rx="1.2" fill="#fed7aa" fillOpacity="0.35" />
+          {/* Golden Birkin turn-lock plaque & miniature padlock */}
+          <rect x="27" y="27.5" width="10" height="6.2" rx="1.8" fill="url(#hermes-gold)" />
+          <rect x="29.5" y="34" width="5" height="6.5" rx="1.4" fill="url(#hermes-gold)" />
+          <circle cx="32" cy="30.6" r="1.4" fill="#451a03" />
+          {/* Specular sheen */}
+          <path
+            d="M20 24.5H44"
+            stroke="white"
+            strokeOpacity="0.4"
+            strokeWidth="1.2"
             strokeLinecap="round"
           />
         </svg>

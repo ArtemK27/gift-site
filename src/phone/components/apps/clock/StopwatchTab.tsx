@@ -6,7 +6,7 @@ function formatStopwatch(ms: number): string {
   const minutes = Math.floor(ms / 60000);
   const seconds = Math.floor((ms % 60000) / 1000);
   const hundredths = Math.floor((ms % 1000) / 10);
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(
     hundredths
   ).padStart(2, '0')}`;
 }
@@ -61,27 +61,30 @@ export const StopwatchTab: React.FC = () => {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.18 }}
-      className="space-y-6 pb-12"
+      transition={{ duration: 0.16 }}
+      className="space-y-6 pb-10"
     >
       <div className="pt-1">
-        <h1 className="text-3xl font-extrabold tracking-tight text-white">Секундомер</h1>
+        <h1 className="text-[30px] font-bold tracking-[-0.025em] text-white leading-tight">
+          Секундомер
+        </h1>
       </div>
 
-      <div className="py-8 flex items-center justify-center">
-        <span className="text-6xl font-light font-mono tracking-tighter text-white select-all">
+      <div className="py-10 flex items-center justify-center">
+        <span className="text-[64px] font-thin tracking-tighter text-white tabular-nums leading-none">
           {formatStopwatch(elapsedMs)}
         </span>
       </div>
 
-      <div className="flex items-center justify-between px-6">
+      {/* Native iOS Stopwatch Dual Circular Controls */}
+      <div className="flex items-center justify-between px-4">
         <button
           type="button"
           onClick={handleLapOrReset}
           disabled={elapsedMs === 0 && !running}
-          className={`w-20 h-20 rounded-full flex items-center justify-center text-sm font-medium transition-all active:scale-95 border-2 border-black ${
+          className={`w-[78px] h-[78px] rounded-full flex items-center justify-center text-[15px] font-normal transition-transform active:scale-95 ${
             elapsedMs > 0 || running
-              ? 'bg-[#333333] text-white hover:bg-[#3d3d3d]'
+              ? 'bg-[#333336] text-white cursor-pointer'
               : 'bg-[#1c1c1e] text-white/30 cursor-not-allowed'
           }`}
         >
@@ -91,10 +94,10 @@ export const StopwatchTab: React.FC = () => {
         <button
           type="button"
           onClick={handleStartStop}
-          className={`w-20 h-20 rounded-full flex items-center justify-center text-sm font-bold transition-all active:scale-95 border-2 ${
+          className={`w-[78px] h-[78px] rounded-full flex items-center justify-center text-[15px] font-medium transition-transform active:scale-95 cursor-pointer ${
             running
-              ? 'bg-[#3a1a1a] text-[#ff453a] border-[#ff453a]/40 hover:bg-[#481c1c]'
-              : 'bg-[#1c3a27] text-[#34c759] border-[#34c759]/40 hover:bg-[#20452d]'
+              ? 'bg-[#340e0b] text-[#ff453a]'
+              : 'bg-[#0b2a14] text-[#30d158]'
           }`}
         >
           {running ? 'Стоп' : 'Старт'}
@@ -102,11 +105,11 @@ export const StopwatchTab: React.FC = () => {
       </div>
 
       {laps.length > 0 && (
-        <div className="bg-[#1c1c1e] rounded-2xl border border-white/10 overflow-hidden divide-y divide-white/[0.08] max-h-48 overflow-y-auto">
+        <div className="border-t border-white/[0.12] divide-y divide-white/[0.1] max-h-48 overflow-y-auto">
           {laps.map((lapTime, idx) => (
-            <div key={idx} className="flex items-center justify-between px-4 py-2.5 text-sm">
-              <span className="text-white/60">Круг {laps.length - idx}</span>
-              <span className="font-mono text-white font-medium">{formatStopwatch(lapTime)}</span>
+            <div key={idx} className="flex items-center justify-between py-2.5 text-[15px]">
+              <span className="text-white/75">Круг {laps.length - idx}</span>
+              <span className="text-white tabular-nums">{formatStopwatch(lapTime)}</span>
             </div>
           ))}
         </div>

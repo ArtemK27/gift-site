@@ -1,32 +1,28 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Bell } from 'lucide-react';
 import { vibrate, playTapSound } from '../../../utils/haptics';
 
 const INITIAL_ALARMS = [
   {
     id: 'ny-alarm',
     time: '00:00',
-    label: 'Новый Год 2027 ✨ (Бой курантов + Салют)',
+    label: 'Новый год 2027 · Куранты и салют',
     ringtone: 'Kai Angel — are you happy?',
     enabled: true,
-    highlight: true,
   },
   {
     id: 'prep-alarm',
     time: '23:50',
-    label: 'Открыть шампанское в VIP-пентхаусе 🍷',
-    ringtone: 'Звон хрусталя и салют',
+    label: 'Открыть шампанское в пентхаусе',
+    ringtone: 'Звон хрусталя',
     enabled: true,
-    highlight: false,
   },
   {
     id: 'birkin-alarm',
     time: '23:55',
-    label: 'Встретить курьера с Birkin из Парижа 👜',
+    label: 'Встретить курьера с Birkin из Парижа',
     ringtone: 'madk1d — TV',
     enabled: false,
-    highlight: false,
   },
 ];
 
@@ -45,62 +41,52 @@ export const AlarmsTab: React.FC = () => {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.18 }}
-      className="space-y-4 pb-12"
+      transition={{ duration: 0.16 }}
+      className="space-y-4 pb-10"
     >
       <div className="pt-1">
-        <h1 className="text-3xl font-extrabold tracking-tight text-white">Будильник</h1>
-        <p className="text-xs text-white/50 mt-0.5">Специальные праздничные тайминги</p>
+        <h1 className="text-[30px] font-bold tracking-[-0.025em] text-white leading-tight">
+          Будильник
+        </h1>
       </div>
 
-      <div className="space-y-2.5">
+      {/* Authentic Apple Clock Hairline Alarm Rows */}
+      <div className="divide-y divide-white/[0.12] border-y border-white/[0.12]">
         {alarms.map((al) => (
-          <div
-            key={al.id}
-            className={`rounded-2xl p-4 border transition-all ${
-              al.highlight
-                ? 'bg-gradient-to-r from-[#1c1c1e] to-[#251a0e] border-[#ff9f0a]/40 shadow-lg'
-                : 'bg-[#1c1c1e] border-white/10'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div
-                  className={`text-4xl font-light font-mono tracking-tight ${
-                    al.enabled ? 'text-white' : 'text-white/40'
-                  }`}
-                >
-                  {al.time}
-                </div>
-                <div
-                  className={`text-sm font-medium mt-1 ${
-                    al.enabled ? 'text-zinc-200' : 'text-zinc-500'
-                  }`}
-                >
-                  {al.label}
-                </div>
-                <div className="text-xs text-white/40 mt-0.5 flex items-center gap-1">
-                  <Bell className="w-3 h-3 text-[#ff9f0a]" />
-                  <span>Рингтон: {al.ringtone}</span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={al.enabled}
-                onClick={() => toggleAlarm(al.id)}
-                className={`w-12 h-7 rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none shrink-0 ${
-                  al.enabled ? 'bg-[#34c759]' : 'bg-[#39393d]'
+          <div key={al.id} className="py-3.5 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div
+                className={`text-[46px] font-light tracking-tight tabular-nums leading-none transition-colors ${
+                  al.enabled ? 'text-white' : 'text-white/35'
                 }`}
               >
-                <motion.div
-                  className="w-6 h-6 rounded-full bg-white shadow-md"
-                  animate={{ x: al.enabled ? 20 : 0 }}
-                  transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                />
-              </button>
+                {al.time}
+              </div>
+              <div
+                className={`text-[14px] mt-1 leading-snug transition-colors ${
+                  al.enabled ? 'text-white/85' : 'text-white/40'
+                }`}
+              >
+                {al.label}
+              </div>
+              <div className="text-[12px] text-white/40 mt-0.5 truncate">{al.ringtone}</div>
             </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={al.enabled}
+              onClick={() => toggleAlarm(al.id)}
+              className={`w-[51px] h-[31px] rounded-full p-[2px] transition-colors duration-200 focus:outline-none shrink-0 cursor-pointer ${
+                al.enabled ? 'bg-[#34c759]' : 'bg-[#39393d]'
+              }`}
+            >
+              <motion.div
+                className="w-[27px] h-[27px] rounded-full bg-white shadow"
+                animate={{ x: al.enabled ? 20 : 0 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+              />
+            </button>
           </div>
         ))}
       </div>

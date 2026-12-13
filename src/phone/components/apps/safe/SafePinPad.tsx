@@ -152,41 +152,34 @@ export const SafePinPad: React.FC<SafePinPadProps> = ({ cipherCode, onUnlockSucc
         className="flex flex-col items-center mb-7"
       >
         <div
-          className={`relative w-14 h-14 rounded-full flex items-center justify-center mb-3.5 transition-colors duration-200 ${
+          className={`relative w-12 h-12 rounded-full flex items-center justify-center mb-3 transition-colors duration-200 ${
             isError
-              ? 'bg-rose-500/15 text-rose-400'
+              ? 'bg-[#ff453a]/15 text-[#ff453a]'
               : isUnlocking
               ? 'bg-[#e6c88a]/15 text-[#f0d8a2]'
-              : 'bg-white/[0.06] text-[#e6c88a]'
+              : 'bg-white/[0.08] text-[#e6c88a]'
           }`}
-          style={{
-            boxShadow: isError
-              ? 'inset 0 1px 0 rgba(251,113,133,0.45), 0 10px 26px rgba(225,29,72,0.22)'
-              : isUnlocking
-              ? 'inset 0 1px 0 rgba(240,216,162,0.55), 0 10px 28px rgba(230,200,138,0.24)'
-              : 'inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.6), 0 12px 28px rgba(0,0,0,0.65)',
-          }}
         >
           {isUnlocking ? (
-            <Unlock className="w-6 h-6 stroke-[1.9]" />
+            <Unlock className="w-5 h-5 stroke-[1.9]" />
           ) : (
-            <Lock className="w-6 h-6 stroke-[1.9]" />
+            <Lock className="w-5 h-5 stroke-[1.9]" />
           )}
         </div>
 
         <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-white">
-          {isError ? 'Неверный код' : isUnlocking ? 'Доступ разрешён' : 'Код доступа'}
+          {isError ? 'Неверный код' : isUnlocking ? 'Доступ разрешён' : 'Введите код доступа'}
         </h2>
 
-        {/* Crisp Readable Cipher Pill */}
-        <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[12px] text-zinc-300">
+        {/* Clean Cipher Readout — zero pill borders */}
+        <div className="mt-1.5 inline-flex items-center gap-2 text-[13px] text-white/45">
           <span>Шифр</span>
-          <span className="inline-flex items-center gap-1 font-mono tabular-nums tracking-[0.16em] text-[12px]">
+          <span className="inline-flex items-center gap-1 tabular-nums tracking-[0.18em] text-[13px]">
             {cipherCode.split('').map((ch, i) => (
               <span
                 key={i}
                 className={
-                  ch === '?' ? 'text-zinc-400 font-semibold' : 'text-[#f3dda9] font-bold'
+                  ch === '?' ? 'text-white/35 font-medium' : 'text-[#f3dda9] font-semibold'
                 }
               >
                 {ch}
@@ -195,7 +188,7 @@ export const SafePinPad: React.FC<SafePinPadProps> = ({ cipherCode, onUnlockSucc
           </span>
         </div>
 
-        {/* 4 Refined PIN Indicator Dots */}
+        {/* 4 Authentic iOS Passcode Dots */}
         <div
           className="flex items-center gap-4 mt-5"
           aria-label={`Введено цифр: ${pin.length} из 4`}
@@ -205,16 +198,16 @@ export const SafePinPad: React.FC<SafePinPadProps> = ({ cipherCode, onUnlockSucc
             return (
               <motion.div
                 key={idx}
-                animate={filled ? { scale: [1, 1.28, 1] } : { scale: 1 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-                className={`w-3.5 h-3.5 rounded-full border transition-colors duration-150 ${
+                animate={filled ? { scale: [1, 1.22, 1] } : { scale: 1 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+                className={`w-3.5 h-3.5 rounded-full border-[1.5px] transition-colors duration-150 ${
                   isError
-                    ? 'border-rose-400 bg-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.65)]'
+                    ? 'border-[#ff453a] bg-[#ff453a]'
                     : isUnlocking
-                    ? 'border-[#f3dca6] bg-[#e6c88a] shadow-[0_0_14px_rgba(230,200,138,0.75)]'
+                    ? 'border-[#e6c88a] bg-[#e6c88a]'
                     : filled
-                    ? 'border-[#e6c88a] bg-[#e6c88a] shadow-[0_0_10px_rgba(230,200,138,0.5)]'
-                    : 'border-white/30 bg-white/[0.04]'
+                    ? 'border-white bg-white'
+                    : 'border-white/35 bg-transparent'
                 }`}
               />
             );
@@ -229,21 +222,15 @@ export const SafePinPad: React.FC<SafePinPadProps> = ({ cipherCode, onUnlockSucc
             key={value}
             type="button"
             disabled={isBusy}
-            whileTap={isBusy ? undefined : { scale: 0.91 }}
+            whileTap={isBusy ? undefined : { scale: 0.92 }}
             onClick={() => handleKeyPress(value)}
-            style={{
-              backgroundImage:
-                'linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%)',
-              boxShadow:
-                'inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.45), 0 8px 18px rgba(0,0,0,0.45)',
-            }}
-            className="w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center text-white transition-colors duration-150 hover:bg-white/[0.08] active:bg-white/[0.22] disabled:opacity-55 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6c88a]/70"
+            className="w-[72px] h-[72px] rounded-full bg-white/[0.11] hover:bg-white/[0.16] active:bg-white/[0.28] flex flex-col items-center justify-center text-white transition-colors duration-100 disabled:opacity-55 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6c88a]/70 cursor-pointer"
           >
-            <span className="text-[26px] font-normal leading-none tracking-tight tabular-nums">
+            <span className="text-[28px] font-normal leading-none tracking-tight tabular-nums">
               {value}
             </span>
             {letters ? (
-              <span className="text-[9px] font-semibold tracking-[0.16em] text-zinc-400 mt-1 leading-none">
+              <span className="text-[9px] font-semibold tracking-[0.16em] text-white/55 mt-1 leading-none">
                 {letters}
               </span>
             ) : (
@@ -269,17 +256,11 @@ export const SafePinPad: React.FC<SafePinPadProps> = ({ cipherCode, onUnlockSucc
         <motion.button
           type="button"
           disabled={isBusy}
-          whileTap={isBusy ? undefined : { scale: 0.91 }}
+          whileTap={isBusy ? undefined : { scale: 0.92 }}
           onClick={() => handleKeyPress('0')}
-          style={{
-            backgroundImage:
-              'linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%)',
-            boxShadow:
-              'inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.45), 0 8px 18px rgba(0,0,0,0.45)',
-          }}
-          className="w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center text-white transition-colors duration-150 hover:bg-white/[0.08] active:bg-white/[0.22] disabled:opacity-55 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6c88a]/70"
+          className="w-[72px] h-[72px] rounded-full bg-white/[0.11] hover:bg-white/[0.16] active:bg-white/[0.28] flex flex-col items-center justify-center text-white transition-colors duration-100 disabled:opacity-55 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6c88a]/70 cursor-pointer"
         >
-          <span className="text-[26px] font-normal leading-none tracking-tight tabular-nums">
+          <span className="text-[28px] font-normal leading-none tracking-tight tabular-nums">
             0
           </span>
         </motion.button>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
-import { ChevronLeft, Lock, Unlock, RotateCcw, X } from 'lucide-react';
+import { ChevronLeft, Lock, Unlock, RotateCcw } from 'lucide-react';
 import { vibrate, playTapSound, playUnlockSound } from '../../../utils/haptics';
 import { useSettings } from '../../../context/SettingsContext';
 import { SafeBreachStage } from './SafeBreachStage';
@@ -132,27 +132,28 @@ export const SafeApp: React.FC<SafeAppProps> = ({ onBack }) => {
         }}
       />
 
-      {/* Sleek Obsidian Top Navigation Bar */}
-      <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-white/[0.08] bg-[#080a0f]/90 backdrop-blur-xl z-40 shrink-0">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <button
-            type="button"
-            onClick={() => {
-              vibrate(14);
-              onBack();
-            }}
-            aria-label="Назад из Сейфа"
-            className="w-8 h-8 -ml-1 rounded-full hover:bg-white/[0.08] active:scale-90 flex items-center justify-center transition-all text-zinc-300"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <span className="text-[15px] font-semibold tracking-[-0.015em] text-zinc-100 truncate">
-            VIP Сейф
-          </span>
-        </div>
+      {/* Clean iOS Navigation Bar (single back button, no redundant X or bordered pills) */}
+      <header className="flex items-center justify-between px-4 h-[46px] border-b border-white/[0.08] bg-[#080a0f]/90 backdrop-blur-xl z-40 shrink-0">
+        <button
+          type="button"
+          onClick={() => {
+            vibrate(14);
+            playTapSound(400, 0.04);
+            onBack();
+          }}
+          aria-label="Назад из Сейфа"
+          className="flex items-center gap-0.5 text-[#e6c88a] active:opacity-55 transition-opacity -ml-1.5 py-1 pr-2 cursor-pointer"
+        >
+          <ChevronLeft className="w-5 h-5 stroke-[2.3]" />
+          <span className="text-[15px] font-normal">Домой</span>
+        </button>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {isUnlocked && isBreachCompleted && (
+        <span className="text-[15px] font-semibold tracking-[-0.015em] text-white truncate">
+          VIP Сейф
+        </span>
+
+        <div className="flex items-center justify-end gap-2 shrink-0 min-w-[68px]">
+          {isUnlocked && isBreachCompleted ? (
             <button
               type="button"
               data-testid="replay-breach-btn"
@@ -161,56 +162,24 @@ export const SafeApp: React.FC<SafeAppProps> = ({ onBack }) => {
                 playTapSound(480, 0.04);
                 setSafeState((prev) => ({ ...prev, isBreachCompleted: false }));
               }}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200 border border-white/[0.12] text-[10px] font-mono font-semibold transition-all cursor-pointer active:scale-95"
+              className="flex items-center gap-1 text-[#e6c88a] active:opacity-60 text-[13px] font-medium transition-opacity cursor-pointer"
               title="Повторить анимацию взлома"
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-3.5 h-3.5" />
               <span>Шлюз</span>
             </button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-[12px] text-white/45">
+              {isUnlocked ? (
+                <Unlock className="w-3.5 h-3.5 text-[#e6c88a]" />
+              ) : (
+                <Lock className="w-3.5 h-3.5 text-white/45" />
+              )}
+              <span>{isUnlocked ? 'Шлюз' : 'Закрыт'}</span>
+            </span>
           )}
-
-          <div
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-mono tracking-[0.1em] ${
-              isUnlocked && isBreachCompleted
-                ? 'bg-emerald-500/10 border-emerald-400/30 text-emerald-200'
-                : isUnlocked
-                ? 'bg-[#e6c88a]/15 border-[#e6c88a]/35 text-[#f3dda9]'
-                : 'bg-white/[0.05] border-white/[0.12] text-zinc-300'
-            }`}
-          >
-            {isUnlocked && isBreachCompleted ? (
-              <>
-                <Unlock className="w-3 h-3 text-emerald-300" />
-                <span>ОТКРЫТО</span>
-              </>
-            ) : isUnlocked ? (
-              <>
-                <Lock className="w-3 h-3 text-[#f3dda9]" />
-                <span>ШЛЮЗ</span>
-              </>
-            ) : (
-              <>
-                <Lock className="w-3 h-3 text-[#e6c88a]" />
-                <span>ЗАКРЫТО</span>
-              </>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              vibrate(14);
-              playTapSound(400, 0.04);
-              onBack();
-            }}
-            aria-label="Закрыть сейф"
-            className="w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/[0.14] active:scale-90 flex items-center justify-center text-zinc-300 transition-all ml-0.5"
-            title="Закрыть приложение"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
         </div>
-      </div>
+      </header>
 
       {/* Main Content Viewport (pb-12 clears the iOS Home Indicator cleanly) */}
       <div

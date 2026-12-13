@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { ChevronLeft, X, Globe, AlarmClock, Timer, Hourglass } from 'lucide-react';
+import { ChevronLeft, Globe, AlarmClock, Timer, Hourglass } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { vibrate, playTapSound, playUnlockSound } from '../../../utils/haptics';
 import { getUtc10TimeSnapshot } from '../../../utils/timeZoneUtils';
@@ -16,7 +16,7 @@ interface ClockAppProps {
 type ClockTab = 'world' | 'alarm' | 'stopwatch' | 'timer';
 
 const CLOCK_TABS = [
-  { id: 'world' as const, label: 'Мировые часы', icon: Globe },
+  { id: 'world' as const, label: 'Мировые', icon: Globe },
   { id: 'alarm' as const, label: 'Будильник', icon: AlarmClock },
   { id: 'stopwatch' as const, label: 'Секундомер', icon: Timer },
   { id: 'timer' as const, label: 'Таймер', icon: Hourglass },
@@ -48,7 +48,8 @@ export const ClockApp: React.FC<ClockAppProps> = ({ onBack }) => {
 
   return (
     <div className="relative w-full h-full flex flex-col bg-[#000000] text-white select-none z-30 overflow-hidden font-sans">
-      <div className="flex items-center justify-between px-4 pt-3 pb-2.5 bg-black/80 backdrop-blur-xl border-b border-white/10 z-20">
+      {/* Clean iOS Clock Navigation Header */}
+      <header className="shrink-0 flex items-center justify-between px-4 h-[46px] bg-black/90 backdrop-blur-xl border-b border-white/[0.08] z-20">
         <button
           type="button"
           onClick={() => {
@@ -56,30 +57,19 @@ export const ClockApp: React.FC<ClockAppProps> = ({ onBack }) => {
             playTapSound(400, 0.04);
             onBack();
           }}
-          className="flex items-center gap-1 text-[#ff9f0a] hover:text-[#ffb340] active:opacity-60 transition-all -ml-1 py-1 px-1.5 rounded-lg"
+          className="flex items-center gap-0.5 text-[#ff9f0a] active:opacity-55 transition-opacity -ml-1.5 py-1 pr-2 cursor-pointer"
           aria-label="Назад"
         >
-          <ChevronLeft className="w-6 h-6 stroke-[2.4]" />
-          <span className="text-base font-normal">Назад</span>
+          <ChevronLeft className="w-5 h-5 stroke-[2.3]" />
+          <span className="text-[15px] font-normal">Домой</span>
         </button>
 
-        <span className="text-base font-semibold text-white tracking-tight">Часы</span>
+        <span className="text-[15px] font-semibold text-white tracking-tight">Часы</span>
 
-        <button
-          type="button"
-          onClick={() => {
-            vibrate(20);
-            playTapSound(420, 0.04);
-            onBack();
-          }}
-          className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center backdrop-blur-md border border-white/15 text-white/80 transition-all"
-          aria-label="Закрыть часы"
-        >
-          <X className="w-4 h-4 stroke-[2.4]" />
-        </button>
-      </div>
+        <span className="w-[62px]" aria-hidden="true" />
+      </header>
 
-      <div className="flex-1 overflow-y-auto px-4 pt-3 pb-6 space-y-4 overscroll-contain touch-pan-y">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-6 overscroll-contain touch-pan-y">
         <AnimatePresence mode="wait">
           {activeTab === 'world' && (
             <WorldClockTab
@@ -101,7 +91,8 @@ export const ClockApp: React.FC<ClockAppProps> = ({ onBack }) => {
         </AnimatePresence>
       </div>
 
-      <div className="flex items-center justify-around pt-2 px-3 pb-6 bg-black/90 backdrop-blur-2xl border-t border-white/10 z-20">
+      {/* Authentic iOS Tab Bar */}
+      <nav className="shrink-0 flex items-center justify-around pt-2 px-2 pb-6 bg-black/92 backdrop-blur-2xl border-t border-white/[0.08] z-20">
         {CLOCK_TABS.map((tab) => {
           const IconComp = tab.icon;
           const isActive = activeTab === tab.id;
@@ -114,16 +105,16 @@ export const ClockApp: React.FC<ClockAppProps> = ({ onBack }) => {
                 playTapSound(isActive ? 420 : 500, 0.03);
                 setActiveTab(tab.id);
               }}
-              className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg transition-colors ${
-                isActive ? 'text-[#ff9f0a]' : 'text-zinc-500 hover:text-zinc-300'
+              className={`flex flex-col items-center gap-0.5 py-1 px-2.5 transition-colors cursor-pointer ${
+                isActive ? 'text-[#ff9f0a]' : 'text-white/45 hover:text-white/75'
               }`}
             >
-              <IconComp className="w-5 h-5 stroke-[2]" />
+              <IconComp className="w-5 h-5 stroke-[1.9]" />
               <span className="text-[10px] font-medium tracking-tight">{tab.label}</span>
             </button>
           );
         })}
-      </div>
+      </nav>
     </div>
   );
 };

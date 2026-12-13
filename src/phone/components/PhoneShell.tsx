@@ -81,13 +81,13 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
   return (
     <div
       data-scene="phone"
-      className="phone-stage w-full h-[100dvh] sm:p-6 flex items-center justify-center bg-[#010103] overflow-hidden select-none"
+      className="phone-stage w-full h-[100dvh] sm:p-6 flex items-center justify-center bg-[#010103] overflow-clip select-none"
     >
       <div className="absolute w-[540px] h-[860px] rounded-full bg-gradient-to-tr from-rose-950/20 via-sky-950/15 to-purple-950/20 blur-3xl pointer-events-none" />
 
       <div
         data-testid="phone-chassis"
-        className="w-full h-full rounded-none border-0 sm:w-[430px] sm:h-[min(932px,calc(100dvh-48px))] sm:rounded-[56px] sm:border-[10px] sm:border-[#232328] sm:ring-1 sm:ring-white/10 sm:shadow-[0_25px_80px_rgba(0,0,0,0.9)] mx-auto relative overflow-hidden bg-[#000000] flex flex-col justify-between"
+        className="w-full h-full rounded-none border-0 sm:w-[430px] sm:h-[min(932px,calc(100dvh-48px))] sm:rounded-[56px] sm:border-[10px] sm:border-[#232328] sm:ring-1 sm:ring-white/10 sm:shadow-[0_25px_80px_rgba(0,0,0,0.9)] mx-auto relative overflow-clip bg-[#000000] flex flex-col justify-between"
       >
         {!activeApp && <LiveWallpaper />}
 
@@ -118,7 +118,7 @@ export const PhoneShell: React.FC<PhoneShellProps> = ({
         </div>
 
         <div
-          className={`relative z-20 flex-1 min-h-0 w-full overflow-hidden flex flex-col ${
+          className={`relative z-20 flex-1 min-h-0 w-full overflow-clip flex flex-col ${
             activeApp ? 'pb-0' : 'pb-8 phone-shell-content-home'
           }`}
         >
